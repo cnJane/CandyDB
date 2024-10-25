@@ -10,6 +10,8 @@
 !.git/
 !.gitea/
 !.gitea/issue_template/
+!.gitea/workflows/
+!.gitea/workflows/*.yaml
 !src/
 !src/**
 
@@ -25,4 +27,7 @@ build/
 !*.cpp
 !*.md
 !*.h
-
+!.clang-format
+!.editorconfig
+!.gitignore
+!.gitattributes
