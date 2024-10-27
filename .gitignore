@@ -21,6 +21,7 @@ build/
 
 # allowed
 !test/
+!test/*.sh
 !test/*.query
 !Makefile
 !CMakeLists.txt
