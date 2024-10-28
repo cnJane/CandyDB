@@ -5,6 +5,7 @@
 #include "AddQuery.h"
 #include "../../db/Database.h"
 #include "../../db/Table.h"
+#include <iostream>
 
 constexpr const char *AddQuery::qname;
 
@@ -25,6 +26,7 @@ QueryResult::Ptr AddQuery::execute() {
                 this->fieldId.emplace_back(table.getFieldIndex(operand));
             }
         }
+        int count = 0;
         auto result = initCondition(table);
         if (result.second) {
             auto dest = this->fieldId.back();
@@ -36,9 +38,11 @@ QueryResult::Ptr AddQuery::execute() {
                         temp += (*it)[*itId];
                     }
                     (*it)[dest] = temp;
+                    count++;
                 }
             }
         }
+        cout << "Affected " << count << " rows." << endl;
         return make_unique<SuccessMsgResult>(qname);
     } catch (const TableNameNotFound &e) {
         return make_unique<ErrorMsgResult>(qname, this->targetTable,
