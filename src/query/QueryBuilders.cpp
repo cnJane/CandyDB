@@ -10,6 +10,7 @@
 #include "../db/Database.h"
 #include "data/InsertQuery.h"
 #include "data/UpdateQuery.h"
+#include "data/SumQuery.h"
 #include "management/DropTableQuery.h"
 #include "management/DumpTableQuery.h"
 #include "management/ListTableQuery.h"
@@ -165,9 +166,8 @@ Query::Ptr ComplexQueryBuilder::tryExtractQuery(TokenizedQueryString &query) {
                                          /*return std::make_unique<CountQuery>(
                                                  this->targetTable, this->operandToken, this->conditionToken);*/
   if (operation == "SUM")
-    return std::make_unique<NopQuery>(); // Not implemented
-                                         /*return std::make_unique<SumQuery>(
-                                                 this->targetTable, this->operandToken, this->conditionToken);*/
+  return std::make_unique<SumQuery>(
+          this->targetTable, this->operandToken, this->conditionToken);
   if (operation == "MIN")
     return std::make_unique<NopQuery>(); // Not implemented
                                          /*return std::make_unique<MinQuery>(
