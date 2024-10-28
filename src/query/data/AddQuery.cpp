@@ -1,0 +1,60 @@
+//
+// Created by Jinlock on 24-10-28
+//
+
+#include "AddQuery.h"
+#include "../../db/Database.h"
+#include "../../db/Table.h"
+
+constexpr const char *AddQuery::qname;
+
+QueryResult::Ptr AddQuery::execute() {
+    using namespace std;
+    if (this->operands.empty())
+        return make_unique<ErrorMsgResult>(qname, this->targetTable.c_str(),
+                                           "No operand (? operands)."_f %
+                                           operands.size());
+    Database &db = Database::getInstance();
+    try {
+        auto &table = db[this->targetTable];
+        for (const auto &operand : this->operands) {
+            if (operand == "KEY") {
+                return make_unique<ErrorMsgResult>(qname, this->targetTable.c_str(),
+                                                "Cannot add KEY.");
+            } else {
+                this->fieldId.emplace_back(table.getFieldIndex(operand));
+            }
+        }
+        auto result = initCondition(table);
+        if (result.second) {
+            auto dest = this->fieldId.back();
+            for (auto it = table.begin(); it != table.end(); ++it) {
+                if (this->evalCondition(*it)) {
+                    auto itId = this->fieldId.begin();
+                    auto temp = (*it)[*itId];
+                    for (++itId; itId != this->fieldId.end() - 1; ++itId) {
+                        temp += (*it)[*itId];
+                    }
+                    (*it)[dest] = temp;
+                }
+            }
+        }
+        return make_unique<SuccessMsgResult>(qname);
+    } catch (const TableNameNotFound &e) {
+        return make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                        "No such table."s);
+    } catch (const IllFormedQueryCondition &e) {
+        return make_unique<ErrorMsgResult>(qname, this->targetTable, e.what());
+    } catch (const invalid_argument &e) {
+        // Cannot convert operand to string
+        return make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                        "Unknown error '?'"_f % e.what());
+    } catch (const exception &e) {
+        return make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                        "Unkonwn error '?'."_f % e.what());
+    }
+}
+
+std::string AddQuery::toString() {
+    return "QUERY = ADD" + this->targetTable + "\"";
+}
