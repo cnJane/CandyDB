@@ -6,8 +6,8 @@
 class SwapQuery : public ComplexQuery {
     static constexpr const char *qname = "SWAP";
 
-    Table::FieldIndex fieldId1 = Table::FieldIndex(),
-                      fieldId2 = Table::FieldIndex();
+    Table::FieldIndex field1 = Table::FieldIndex();
+    Table::FieldIndex field2 = Table::FieldIndex();
 
 public:
     using ComplexQuery::ComplexQuery;
