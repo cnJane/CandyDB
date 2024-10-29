@@ -22,9 +22,9 @@ QueryResult::Ptr AddQuery::execute() {
                 this->fieldId.emplace_back(table.getFieldIndex(operand));
             }
         }
-        int count = 0;
         auto result = initCondition(table);
         if (result.second) {
+            int count = 0;
             auto dest = this->fieldId.back();
             for (auto it = table.begin(); it != table.end(); ++it) {
                 if (this->evalCondition(*it)) {
@@ -37,8 +37,8 @@ QueryResult::Ptr AddQuery::execute() {
                     count++;
                 }
             }
+            cout << "Affected " << count << " rows." << endl;
         }
-        cout << "Affected " << count << " rows." << endl;
         return make_unique<SuccessMsgResult>(qname);
     } catch (const TableNameNotFound &e) {
         return make_unique<ErrorMsgResult>(qname, this->targetTable,
