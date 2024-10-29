@@ -11,11 +11,7 @@ constexpr const char *SubQuery::qname;
 
 QueryResult::Ptr SubQuery::execute() {
     using namespace std;
-    if (this->operands.empty()) {
-        return make_unique<ErrorMsgResult>(qname, this->targetTable.c_str(),
-                                           "No operand (? operands)."_f %
-                                           operands.size());
-    } else if (this->operands.size()) {
+    if (this->operands.size() < 2) {
         return make_unique<ErrorMsgResult>(qname, this->targetTable.c_str(),
                                            "Invalid number of operands (? operands)."_f %
                                            operands.size());
