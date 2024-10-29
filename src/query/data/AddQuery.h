@@ -1,7 +1,3 @@
-//
-// Created by Jinlock on 24-10-28
-//
-
 #ifndef ADD_QUERY_H
 #define ADD_QUERY_H
 

@@ -1,7 +1,3 @@
-//
-// Created by Jinlock on 24-10-29
-//
-
 #include "SubQuery.h"
 #include "../../db/Database.h"
 #include "../../db/Table.h"
