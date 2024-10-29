@@ -7,9 +7,9 @@ constexpr const char *SwapQuery::qname;
 
 QueryResult::Ptr SwapQuery::execute() {
     using namespace std;
-    if (this->operands.empty())
+    if (this->operands.size() != 2)
         return make_unique<ErrorMsgResult>(qname, this->targetTable.c_str(),
-                                        "No operand (? operands)."_f %
+                                        "Invalid number of operands (? operands)."_f %
                                             operands.size());
     Database &db = Database::getInstance();
     try {
