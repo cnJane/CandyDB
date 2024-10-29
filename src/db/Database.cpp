@@ -175,6 +175,11 @@ Table &Database::loadTableFromStream(std::istream &is,
   return db.registerTable(std::move(table));
 }
 
+Table &Database::copyTable(const std::string &fileName,
+                                   const std::string &tableName) {
+
+}
+
 void Database::exit() {
   // We are being lazy here ...
   // Might cause problem ...
