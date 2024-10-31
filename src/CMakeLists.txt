@@ -36,6 +36,8 @@ set(SOURCE_FILES
     query/management/QuitQuery.h
     query/management/PrintTableQuery.h
     query/management/PrintTableQuery.cpp
+    query/management/TruncateTableQuery.h
+    query/management/TruncateTableQuery.cpp
     query/data/InsertQuery.h
     query/data/InsertQuery.cpp
     query/data/UpdateQuery.h
