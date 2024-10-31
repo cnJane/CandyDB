@@ -23,23 +23,6 @@ QueryResult::Ptr CopyTableQuery::execute() {
   }
 }
 
-// QueryResult::Ptr CopyTableQuery::execute() {
-//   using namespace std;
-//   Database &db = Database::getInstance();
-//   try {
-//     ifstream infile(this->fileName);
-//     if (!infile.is_open()) {
-//       return make_unique<ErrorMsgResult>(qname, "Cannot open file '?'"_f %
-//                                                     this->fileName);
-//     }
-//     db.loadTableFromStream(infile, this->fileName);
-//     infile.close();
-//     return make_unique<SuccessMsgResult>(qname, targetTable);
-//   } catch (const exception &e) {
-//     return make_unique<ErrorMsgResult>(qname, e.what());
-//   }
-// }
-
 std::string CopyTableQuery::toString() {
   return "QUERY = Copy TABLE, FILE = \"" + this->fileName + "\"";
 }
