@@ -12,7 +12,7 @@ class CopyTableQuery : public Query {
   const std::string fileName;
 
 public:
-  CopyTableQuery(std::string table, std::string fileName)
+  explicit CopyTableQuery(std::string table, std::string fileName)
       : Query(std::move(table)), fileName(std::move(fileName)) {}
 
   QueryResult::Ptr execute() override;
