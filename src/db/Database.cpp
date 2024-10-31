@@ -61,7 +61,7 @@ void Database::truncateTable(const std::string &tableName) {
     throw TableNameNotFound("Error when trying to truncate table \"" + tableName +
                             "\". Table not found.");
   }
-  // Need to implement
+  it->second->clear();
 }
 
 void Database::printAllTable() {
