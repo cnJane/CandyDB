@@ -55,6 +55,15 @@ void Database::dropTable(const std::string &tableName) {
   this->tables.erase(it);
 }
 
+void Database::truncateTable(const std::string &tableName) {
+  auto it = this->tables.find(tableName);
+  if (it == this->tables.end()) {
+    throw TableNameNotFound("Error when trying to truncate table \"" + tableName +
+                            "\". Table not found.");
+  }
+  it->second->clear();
+}
+
 void Database::printAllTable() {
   const int width = 15;
   std::cout << "Database overview:" << std::endl;
