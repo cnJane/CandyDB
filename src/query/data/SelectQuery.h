@@ -9,9 +9,6 @@
 
 class SelectQuery : public ComplexQuery {
   static constexpr const char *qname = "SELECT";
-  Table::ValueType
-      fieldValue; // = (operands[0]=="KEY")? 0 :std::stoi(operands[1]);
-  Table::FieldIndex fieldId;
   Table::KeyType keyValue;
 
 public:

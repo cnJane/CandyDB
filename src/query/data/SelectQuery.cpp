@@ -10,7 +10,7 @@ constexpr const char *SelectQuery::qname;
 
 QueryResult::Ptr SelectQuery::execute() {
   using namespace std;
-  if (this->operands.size() != 1) // There must have KEY
+  if (this->operands.size() < 1) // There must have KEY
     return make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
