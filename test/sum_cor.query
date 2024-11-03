@@ -1,9 +1,3 @@
-LOAD ../db/t2.tbl;
-SUM ( c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 cA cB cC cD cE cF ) FROM t2;
-SUM ( c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c1A c1B c1C c1D c1E c1F ) FROM t2;
-SUM ( c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c2A c2B c2C c2D c2E c2F ) FROM t2;
-LOAD ../db/t1.tbl;
-SUM ( c30 c31 ) FROM t1 WHERE ( c30 > 100 ) ( c31 < 100 );
-SUM ( c32 c33 ) FROM t1 WHERE ( c32 > 0 ) ( c0 < 0 ) ( c1 > 0 );
-SUM ( c33 ) FROM t1 WHERE ( c33 >= -100 ) ( c33 <= 100 );
-QUIT;
+version https://git-lfs.github.com/spec/v1
+oid sha256:b71ae12c592170f0d3c133523872164872756ebebf657b4459fa16afa1f36c0e
+size 453

@@ -19,6 +19,7 @@
 #include "management/LoadTableQuery.h"
 #include "management/PrintTableQuery.h"
 #include "management/QuitQuery.h"
+#include "data/SelectQuery.h"
 
 // Prints out debugging information.
 // Does no real work
@@ -144,7 +145,7 @@ Query::Ptr ComplexQueryBuilder::tryExtractQuery(TokenizedQueryString &query) {
     std::cerr << e.what() << std::endl;
     return this->nextBuilder->tryExtractQuery(query);
   }
-  std::string operation = query.token.front();
+  std::string const operation = query.token.front();
   if (operation == "INSERT")
     return std::make_unique<InsertQuery>(this->targetTable, this->operandToken,
                                          this->conditionToken);
@@ -152,9 +153,9 @@ Query::Ptr ComplexQueryBuilder::tryExtractQuery(TokenizedQueryString &query) {
     return std::make_unique<UpdateQuery>(this->targetTable, this->operandToken,
                                          this->conditionToken);
   if (operation == "SELECT")
-    return std::make_unique<NopQuery>(); // Not implemented
-  /*return std::make_unique<SelectQuery>(
-          this->targetTable, this->operandToken, this->conditionToken);*/
+  //  return std::make_unique<NopQuery>(); // Not implemented
+  return std::make_unique<SelectQuery>(
+          this->targetTable, this->operandToken, this->conditionToken);
   if (operation == "DELETE")
     return std::make_unique<NopQuery>(); // Not implemented
   /*return std::make_unique<DeleteQuery>(
