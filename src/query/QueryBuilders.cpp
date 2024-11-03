@@ -20,6 +20,7 @@
 #include "management/PrintTableQuery.h"
 #include "management/QuitQuery.h"
 #include "data/SelectQuery.h"
+#include "management/CopyTableQuery.h"
 
 // Prints out debugging information.
 // Does no real work
@@ -59,8 +60,8 @@ ManageTableQueryBuilder::tryExtractQuery(TokenizedQueryString &query) {
       return std::make_unique<DumpTableQuery>(query.token[1], query.token[2]);
     }
     if (query.token.front() == "COPYTABLE")
-      return std::make_unique<NopQuery>(); // Not implemented
-    // return std::make_unique<CopyTableQuery>(query.token[1], query.token[2]);
+      //return std::make_unique<NopQuery>(); // Not implemented
+      return std::make_unique<CopyTableQuery>(query.token[1], query.token[2]);
   }
   return this->nextBuilder->tryExtractQuery(query);
 }

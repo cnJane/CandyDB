@@ -175,6 +175,17 @@ Table &Database::loadTableFromStream(std::istream &is,
   return db.registerTable(std::move(table));
 }
 
+Table &Database::copyTable(const std::string &tableNameOld, const std::string &tableNameNew) {
+  auto &db = Database::getInstance();
+
+  // throw error if new tableName duplicates
+  db.testDuplicate(tableNameNew);
+  const Table &tableOld = db[tableNameOld];
+
+  auto tableNew = std::make_unique<Table>(tableNameNew, tableOld);
+  return db.registerTable(std::move(tableNew));
+}
+
 void Database::exit() {
   // We are being lazy here ...
   // Might cause problem ...

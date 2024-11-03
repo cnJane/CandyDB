@@ -70,6 +70,8 @@ public:
    */
   Table &loadTableFromStream(std::istream &is, const std::string &source = "");
 
+  Table &copyTable(const std::string &tableNameOld, const std::string &tableNameNew);
+
   void exit();
 };
 
