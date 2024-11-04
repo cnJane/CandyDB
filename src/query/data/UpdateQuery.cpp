@@ -15,7 +15,7 @@ QueryResult::Ptr UpdateQuery::execute() {
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
   Database &db = Database::getInstance();
-  Table::SizeType counter = 0;
+  atomic<Table::SizeType> counter = 0;
   try {
     auto &table = db[this->targetTable];
     if (this->operands[0] == "KEY") {
@@ -38,15 +38,27 @@ QueryResult::Ptr UpdateQuery::execute() {
           ++counter;
         }
       } else {
-        for (auto it = table.begin(); it != table.end(); ++it) {
-          if (this->evalCondition(*it)) {
-            if (this->keyValue.empty()) {
-              (*it)[this->fieldId] = this->fieldValue;
-            } else {
-              it->setKey(this->keyValue);
+        vector<future<void>> futures;
+        auto numThreads = thread::hardware_concurrency();
+        auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
+        for (unsigned int i = 0; i < numThreads; i++) {
+          futures.push_back(std::async(std::launch::async, [&table, i, numThreads, chunkSize, this, &counter] {
+            auto begin = table.begin() + static_cast<int>(i * chunkSize);
+            auto end = (i == numThreads - 1) ? table.end() : begin + static_cast<int>(chunkSize);
+            for (auto it = begin; it != end; ++it) {
+              if (this->evalCondition(*it)) {
+                if (this->keyValue.empty()) {
+                  (*it)[this->fieldId] = this->fieldValue;
+                } else {
+                  it->setKey(this->keyValue);
+                }
+                ++counter;
+              }
             }
-            ++counter;
-          }
+          }));
+        }
+        for (auto &f : futures) {
+          f.get();
         }
       }
     }
