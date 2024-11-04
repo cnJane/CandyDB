@@ -13,7 +13,7 @@
 
 struct {
   std::string listen;
-  long threads = 0;
+  int64_t threads = 0;
 } parsedArgs;
 
 void parseArgs(int argc, char *argv[]) {

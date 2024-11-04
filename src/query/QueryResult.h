@@ -5,6 +5,7 @@
 #ifndef PROJECT_QUERYRESULT_H
 #define PROJECT_QUERYRESULT_H
 
+#include <utility>
 #include <memory>
 #include <sstream>
 #include <string>

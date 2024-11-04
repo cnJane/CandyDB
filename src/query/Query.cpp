@@ -2,11 +2,9 @@
 // Created by liu on 18-10-25.
 //
 
+#include "Query.h"
 #include <unordered_map>
 #include <utility>
-
-#include "Query.h"
-
 #include <cassert>
 
 
