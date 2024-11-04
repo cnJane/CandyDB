@@ -3,7 +3,7 @@
 //
 
 #include "UpdateQuery.h"
-
+#include <future>
 #include "../../db/Database.h"
 
 constexpr const char *UpdateQuery::qname;
@@ -25,16 +25,28 @@ QueryResult::Ptr UpdateQuery::execute() {
       this->fieldValue =
           (Table::ValueType)strtol(this->operands[1].c_str(), nullptr, 10);
     }
-    auto result = initCondition(table);
-    if (result.second) {
-      for (auto it = table.begin(); it != table.end(); ++it) {
-        if (this->evalCondition(*it)) {
+    auto [key, quick_result] = initCondition(table);
+    if (quick_result) {
+      if (!key.empty()) {
+        auto obj = table[key];
+        if (obj) {
           if (this->keyValue.empty()) {
-            (*it)[this->fieldId] = this->fieldValue;
+            obj->get(this->fieldId) = this->fieldValue;
           } else {
-            it->setKey(this->keyValue);
+            obj->setKey(this->keyValue);
           }
           ++counter;
+        }
+      } else {
+        for (auto it = table.begin(); it != table.end(); ++it) {
+          if (this->evalCondition(*it)) {
+            if (this->keyValue.empty()) {
+              (*it)[this->fieldId] = this->fieldValue;
+            } else {
+              it->setKey(this->keyValue);
+            }
+            ++counter;
+          }
         }
       }
     }
