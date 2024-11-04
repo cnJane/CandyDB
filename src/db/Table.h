@@ -59,9 +59,8 @@ private:
 
     Datum(const Datum &) = default;
 
-    explicit Datum(const SizeType &size) {
-      datum = std::vector<ValueType>(size, ValueType());
-    }
+    explicit Datum(const SizeType &size) : datum(size, ValueType()) {}
+
 
     template <class ValueTypeContainer>
     explicit Datum(const KeyType &key, const ValueTypeContainer &datum) {
@@ -298,7 +297,7 @@ public:
    * Set the name of the table
    * @param name
    */
-  void setName(std::string name) { this->tableName = std::move(name); }
+  void setName(const std::string name) { this->tableName = std::move(name); }
 
   /**
    * Get the name of the table

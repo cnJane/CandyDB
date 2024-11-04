@@ -4,6 +4,8 @@
 
 #include "QueryBuilders.h"
 
+#include <string>
+#include <memory>
 #include <iomanip>
 #include <iostream>
 
