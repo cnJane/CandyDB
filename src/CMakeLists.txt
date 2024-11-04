@@ -36,13 +36,10 @@ set(SOURCE_FILES
     query/management/QuitQuery.h
     query/management/PrintTableQuery.h
     query/management/PrintTableQuery.cpp
-<<<<<<< HEAD
     query/management/CopyTableQuery.h
     query/management/CopyTableQuery.cpp
-=======
     query/management/TruncateTableQuery.h
     query/management/TruncateTableQuery.cpp
->>>>>>> feat/truncate-single
     query/data/InsertQuery.h
     query/data/InsertQuery.cpp
     query/data/UpdateQuery.h
