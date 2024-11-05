@@ -7,9 +7,11 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <thread>
 
 #include "query/QueryBuilders.h"
 #include "query/QueryParser.h"
+#include "query/QueryManager.h"
 
 struct {
   std::string listen;
@@ -90,6 +92,7 @@ int main(int argc, char *argv[]) {
   } else if (parsedArgs.threads == 0) {
     // @TODO Auto detect the thread num
     std::cerr << "lemondb: info: auto detect thread num" << std::endl;
+    parsedArgs.threads = std::thread::hardware_concurrency();
   } else {
     std::cerr << "lemondb: info: running in " << parsedArgs.threads
               << " threads" << std::endl;
@@ -102,28 +105,14 @@ int main(int argc, char *argv[]) {
   p.registerQueryBuilder(std::make_unique<QueryBuilder(Complex)>());
 
   size_t counter = 0;
-
+  QueryManager qm(16, parsedArgs.threads);
   while (is) {
     try {
       // A very standard REPL
       // REPL: Read-Evaluate-Print-Loop
       std::string const queryStr = extractQueryString(is);
       Query::Ptr query = p.parseQuery(queryStr);
-      QueryResult::Ptr result = query->execute();
-      std::cout << ++counter << "\n";
-      if (result->success()) {
-        if (result->display()) {
-          std::cout << *result;
-        } else {
-#ifndef NDEBUG
-          std::cout.flush();
-          std::cerr << *result;
-#endif
-        }
-      } else {
-        std::cout.flush();
-        std::cerr << "QUERY FAILED:\n\t" << *result;
-      }
+      qm.execute(std::move(query));
     } catch (const std::ios_base::failure &e) {
       // End of input
       break;
