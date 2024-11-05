@@ -10,7 +10,7 @@
 class QueryManager {
   std::unordered_map<std::string, size_t> writeToTable; // LOAD is also write
   std::unordered_map<std::string, size_t> readOnTable;
-  size_t maxConcurrentQuery, numHardwareThreads;
+  size_t maxConcurrentQuery;
   size_t counter = 0;
   size_t backQueryID = 0;
   std::queue<std::future<QueryResult::Ptr>> resultQueue;
@@ -21,8 +21,8 @@ class QueryManager {
   void processResult(std::future<QueryResult::Ptr>& future);
 
 public:
-  QueryManager(size_t maxConcurrentQuery, size_t numHardwareThreads)
-      : maxConcurrentQuery(maxConcurrentQuery), numHardwareThreads(numHardwareThreads) {}
+  QueryManager(size_t maxConcurrentQuery)
+      : maxConcurrentQuery(maxConcurrentQuery) {}
 
   void execute(Query::Ptr&& query);
 };

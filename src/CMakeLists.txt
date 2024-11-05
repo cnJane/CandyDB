@@ -21,6 +21,8 @@ set(SOURCE_FILES
     query/QueryResult.cpp
     query/QueryBuilders.h
     query/QueryBuilders.cpp
+    query/QueryManager.h
+    query/QueryManager.cpp
     query/management/LoadTableQuery.h
     query/management/LoadTableQuery.cpp
     query/management/DropTableQuery.h

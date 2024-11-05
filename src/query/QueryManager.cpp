@@ -25,8 +25,6 @@ void QueryManager::processResult(std::future<QueryResult::Ptr>& future) {
 
 void QueryManager::executeRead(Query::Ptr&& query) {
   auto tableName = query->getTargetTable();
-  ++backQueryID;
-  readOnTable[tableName] = backQueryID;
   auto frontQueryID = backQueryID + 1 - resultQueue.size();
   auto latestLoad = writeToTable[tableName];
   while (frontQueryID <= latestLoad || backQueryID - frontQueryID + 1 > maxConcurrentQuery) {
@@ -34,12 +32,13 @@ void QueryManager::executeRead(Query::Ptr&& query) {
     resultQueue.pop();
     frontQueryID++;
   }
+  ++backQueryID;
   resultQueue.push(std::async(std::launch::async, [query = std::move(query)]() { return query->execute(); }));
+  readOnTable[tableName] = backQueryID;
 }
 
 void QueryManager::executeWrite(Query::Ptr&& query) {
   auto tableName = query->getTargetTable();
-  ++backQueryID;
   auto frontQueryID = backQueryID + 1 - resultQueue.size();
   auto latestLoad = writeToTable[tableName];
   auto latestRead = readOnTable[tableName];
@@ -49,20 +48,22 @@ void QueryManager::executeWrite(Query::Ptr&& query) {
     resultQueue.pop();
     frontQueryID++;
   }
+  ++backQueryID;
   resultQueue.push(std::async(std::launch::async, [query = std::move(query)]() { return query->execute(); }));
+  writeToTable[tableName] = backQueryID;
 }
 
 void QueryManager::executeLoad(Query::Ptr&& query) {
   auto tableName = query->getTargetTable();
-  ++backQueryID;
-  writeToTable[tableName] = backQueryID;
   auto frontQueryID = backQueryID + 1 - resultQueue.size();
   while (backQueryID - frontQueryID + 1 > maxConcurrentQuery) {
     processResult(resultQueue.front());
     resultQueue.pop();
     frontQueryID++;
   }
+  ++backQueryID;
   resultQueue.push(std::async(std::launch::async, [query = std::move(query)]() { return query->execute(); }));
+  writeToTable[tableName] = backQueryID;
 }
 
 void QueryManager::executeQuit(Query::Ptr&& query) {

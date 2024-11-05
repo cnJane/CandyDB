@@ -104,8 +104,7 @@ int main(int argc, char *argv[]) {
   p.registerQueryBuilder(std::make_unique<QueryBuilder(ManageTable)>());
   p.registerQueryBuilder(std::make_unique<QueryBuilder(Complex)>());
 
-  size_t counter = 0;
-  QueryManager qm(16, parsedArgs.threads);
+  QueryManager qm(static_cast<size_t>(parsedArgs.threads) * 2);
   while (is) {
     try {
       // A very standard REPL
