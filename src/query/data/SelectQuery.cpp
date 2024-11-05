@@ -38,7 +38,7 @@ QueryResult::Ptr SelectQuery::execute() {
 
         for (unsigned int i = 0; i < numThreads; i++) {
           futures.push_back(std::async(std::launch::async, [&queryIndex, &table, i, numFields, numThreads, chunkSize, this] {
-            std::vector<std::pair<Table::KeyType,std::vector<Table::ValueType>>> selectedRows;
+            std::vector<std::pair<Table::KeyType,std::vector<Table::int>>> selectedRows; // May have problem about int
             auto begin = table.begin() + static_cast<int>(i * chunkSize);
             auto end = (i == numThreads - 1) ? table.end() : begin + static_cast<int>(chunkSize);
             for (auto it = begin; it != end; it++) {
