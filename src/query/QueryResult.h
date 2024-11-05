@@ -75,7 +75,7 @@ class SuccessMsgResult : public SucceededQueryResult {
   std::string msg;
 
 public:
-  bool display() override { return false; }
+  bool display() override { return true; }
 
   explicit SuccessMsgResult(const int number) {
     this->msg = R"(ANSWER = "?".)"_f % number;
