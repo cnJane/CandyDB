@@ -8,9 +8,9 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <vector>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "Table.h"
 

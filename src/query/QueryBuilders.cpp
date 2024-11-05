@@ -4,10 +4,10 @@
 
 #include "QueryBuilders.h"
 
-#include <string>
-#include <memory>
 #include <iomanip>
 #include <iostream>
+#include <memory>
+#include <string>
 
 #include "../db/Database.h"
 #include "data/InsertQuery.h"
@@ -15,8 +15,8 @@
 #include "data/MinQuery.h"
 #include "data/SelectQuery.h"
 #include "data/SumQuery.h"
-#include "data/UpdateQuery.h"
 #include "data/SwapQuery.h"
+#include "data/UpdateQuery.h"
 #include "management/CopyTableQuery.h"
 #include "management/DropTableQuery.h"
 #include "management/DumpTableQuery.h"
@@ -191,7 +191,7 @@ Query::Ptr ComplexQueryBuilder::tryExtractQuery(TokenizedQueryString &query) {
                                          /*return std::make_unique<SubQuery>(
                                                  this->targetTable, this->operandToken, this->conditionToken);*/
   if (operation == "SWAP")
-    return std::make_unique<SwapQuery>(this->targetTable, this->operandToken, 
+    return std::make_unique<SwapQuery>(this->targetTable, this->operandToken,
                                        this->conditionToken);
   std::cerr << "Complicated query found!" << std::endl;
   std::cerr << "Operation = " << query.token.front() << std::endl;

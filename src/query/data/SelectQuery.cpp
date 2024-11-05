@@ -1,8 +1,8 @@
 //
 // Created by jiayin on 18-10-25.
 //
-#include <map>
 #include "SelectQuery.h"
+#include <map>
 
 #include "../../db/Database.h"
 
@@ -19,35 +19,34 @@ QueryResult::Ptr SelectQuery::execute() {
     std::vector<std::string> output;
     auto &table = db[this->targetTable];
     auto initResult = initCondition(table);
-    if (initResult.second){
-        auto numFields = this->operands.size();
-        vector<Table::FieldIndex> queryIndex(numFields - 1);
-        std::map<Table::KeyType, std::vector<Table::ValueType>> result;
-        for (size_t i = 0; i < numFields - 1;
-             i++){ 
-            // Key must be included, but no need to be in index
-            queryIndex[i] = table.getFieldIndex(this->operands[i + 1]);
+    if (initResult.second) {
+      auto numFields = this->operands.size();
+      vector<Table::FieldIndex> queryIndex(numFields - 1);
+      std::map<Table::KeyType, std::vector<Table::ValueType>> result;
+      for (size_t i = 0; i < numFields - 1; i++) {
+        // Key must be included, but no need to be in index
+        queryIndex[i] = table.getFieldIndex(this->operands[i + 1]);
+      }
+      for (auto it = table.begin(); it != table.end(); ++it) {
+        if (this->evalCondition(*it)) {
+          std::vector<Table::ValueType> selectedFields;
+          for (size_t i = 0; i < numFields - 1; i++) {
+            selectedFields.push_back((*it)[queryIndex[i]]);
+          }
+          result[it->key()] = std::move(selectedFields);
         }
-        for (auto it = table.begin(); it != table.end(); ++it) {
-            if (this->evalCondition(*it)) {
-                std::vector<Table::ValueType> selectedFields;
-                for (size_t i = 0; i < numFields - 1; i++) {
-                    selectedFields.push_back((*it)[queryIndex[i]]);
-                }
-                result[it->key()] = std::move(selectedFields);
-            }
-        }
+      }
 
-        if (!result.empty()) {
-            for (const auto &entry : result) {
-                std::string line = "( " + entry.first + " ";
-                for (const auto &value : entry.second) {
-                    line += std::to_string(value) + " ";
-                }
-                line += ")";
-                output.push_back(line);
-            }
+      if (!result.empty()) {
+        for (const auto &entry : result) {
+          std::string line = "( " + entry.first + " ";
+          for (const auto &value : entry.second) {
+            line += std::to_string(value) + " ";
+          }
+          line += ")";
+          output.push_back(line);
         }
+      }
     }
     return std::make_unique<SelectResult>(std::move(output));
   } catch (const TableNameNotFound &e) {

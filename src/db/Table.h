@@ -61,7 +61,6 @@ private:
 
     explicit Datum(const SizeType &size) : datum(size, ValueType()) {}
 
-
     template <class ValueTypeContainer>
     explicit Datum(const KeyType &key, const ValueTypeContainer &datum) {
       this->key = key;

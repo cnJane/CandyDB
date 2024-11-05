@@ -9,10 +9,10 @@
 constexpr const char *TruncateTableQuery::qname;
 
 QueryResult::Ptr TruncateTableQuery::execute() {
-   using namespace std;
-   Database &db = Database::getInstance();
-   try {
-     db.truncateTable(this->targetTable);
+  using namespace std;
+  Database &db = Database::getInstance();
+  try {
+    db.truncateTable(this->targetTable);
     return make_unique<SuccessMsgResult>(qname);
   } catch (const TableNameNotFound &e) {
     return make_unique<ErrorMsgResult>(qname, targetTable, "No such table."s);

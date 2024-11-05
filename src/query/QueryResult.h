@@ -5,10 +5,10 @@
 #ifndef PROJECT_QUERYRESULT_H
 #define PROJECT_QUERYRESULT_H
 
-#include <utility>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "../utils/formatter.h"
@@ -131,8 +131,8 @@ class SelectResult : public SucceededQueryResult {
 public:
   bool display() override { return true; }
 
-  explicit SelectResult(std::vector<std::string>&& outputData)
-    : input(std::move(outputData)) {}
+  explicit SelectResult(std::vector<std::string> &&outputData)
+      : input(std::move(outputData)) {}
 
 protected:
   std::ostream &output(std::ostream &os) const override {

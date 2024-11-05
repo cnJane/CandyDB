@@ -1,9 +1,9 @@
 #include "QueryParser.h"
 
-#include <sstream>
-#include <utility>
 #include "Query.h"
 #include "QueryBuilders.h"
+#include <sstream>
+#include <utility>
 
 QueryParser::QueryParser() : first(nullptr), last(nullptr) {}
 

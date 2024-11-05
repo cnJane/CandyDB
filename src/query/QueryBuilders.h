@@ -6,8 +6,8 @@
 #define PROJECT_QUERYBUILDERS_H
 
 #include <memory>
-#include <utility>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "../db/Table.h"

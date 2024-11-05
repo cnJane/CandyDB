@@ -4,19 +4,20 @@
 #include "../Query.h"
 
 class SwapQuery : public ComplexQuery {
-    static constexpr const char *qname = "SWAP";
+  static constexpr const char *qname = "SWAP";
 
-    Table::FieldIndex field1 = Table::FieldIndex();
-    Table::FieldIndex field2 = Table::FieldIndex();
+  Table::FieldIndex field1 = Table::FieldIndex();
+  Table::FieldIndex field2 = Table::FieldIndex();
 
 public:
-    using ComplexQuery::ComplexQuery;
+  using ComplexQuery::ComplexQuery;
 
-    QueryResult::Ptr execute() override;
+  QueryResult::Ptr execute() override;
 
-    void execute_thread(Table::Iterator begin, Table::Iterator end, size_t &count);
+  void execute_thread(Table::Iterator begin, Table::Iterator end,
+                      size_t &count);
 
-    std::string toString() override;
+  std::string toString() override;
 };
 
 #endif // SWAP_QUERY_H

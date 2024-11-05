@@ -3,10 +3,9 @@
 //
 
 #include "Query.h"
+#include <cassert>
 #include <unordered_map>
 #include <utility>
-#include <cassert>
-
 
 std::pair<std::string, bool> ComplexQuery::initCondition(const Table &table) {
   const std::unordered_map<std::string, int> opmap{
