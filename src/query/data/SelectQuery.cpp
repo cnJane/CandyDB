@@ -56,7 +56,7 @@ QueryResult::Ptr SelectQuery::execute() {
 
         for (auto& f : futures) {
           auto selectedRowsPartial = f.get();
-          for (size_t i = 0; i < numFields - 1; i++) {
+          for (size_t i = 0; i < selectedRowsPartial.size(); i++) {
             result[selectedRowsPartial[i].first] = std::move(selectedRowsPartial[i].second);
           }
         }
