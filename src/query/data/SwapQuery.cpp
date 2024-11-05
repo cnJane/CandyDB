@@ -19,20 +19,25 @@ QueryResult::Ptr SwapQuery::execute() {
         this->field2 = table.getFieldIndex(this->operands[1]);
         auto result = initCondition(table);
         if (result.second) {
-            const unsigned int threadNum = thread::hardware_concurrency();
-            this->threadSize = table.size() / threadNum;
-            this->threadSize += (table.size() % threadNum != 0);
-
+            unsigned int threadNum = thread::hardware_concurrency();
+            if (threadNum > static_cast<unsigned int>(table.size())) threadNum = static_cast<unsigned int>(table.size());
+            auto threadSize = table.size() / threadNum;
+            threadSize += (table.size() % threadNum != 0);
+            
             vector<thread> threads;
             vector<size_t> counts;
             counts.reserve(static_cast<unsigned long>(threadNum));
 
-            this->tableIt = table.begin();
-            this->tableEnd = table.end();
-
             for (unsigned int i = 0; i < threadNum; i++) {
+                Table::Iterator it_begin = table.begin() + (static_cast<int>(threadSize) * static_cast<int>(i));
+                Table::Iterator it_end; 
+                if ((it_begin + static_cast<int>(threadSize)) > table.end()) {
+                    it_end = table.end();
+                } else {
+                    it_end = it_begin + static_cast<int>(threadSize);
+                }
                 counts.emplace_back(0);
-                threads.emplace_back(&SwapQuery::execute_thread, this, i, ref(counts[i]));
+                threads.emplace_back(&SwapQuery::execute_thread, this, it_begin, it_end, ref(counts[i]));
             }
 
             size_t count = 0;
@@ -58,15 +63,7 @@ QueryResult::Ptr SwapQuery::execute() {
     }
 }
 
-void SwapQuery::execute_thread(unsigned int index, size_t &count) {
-    Table::Iterator begin, end;
-    begin = this->tableIt + (static_cast<int>(this->threadSize) * static_cast<int>(index));
-    if ((begin + static_cast<int>(this->threadSize)) > this->tableEnd) {
-        end = this->tableEnd;
-    } else {
-        end = begin + static_cast<int>(this->threadSize);
-    }
-
+void SwapQuery::execute_thread(Table::Iterator begin, Table::Iterator end, size_t &count) {
     for (auto &it = begin; it != end; ++it) {
         if (this->evalCondition(*it)) {
             std::swap((*it)[this->field1], (*it)[this->field2]);
