@@ -42,6 +42,16 @@ set(SOURCE_FILES
     query/management/TruncateTableQuery.cpp
     query/data/InsertQuery.h
     query/data/InsertQuery.cpp
+    query/data/MaxQuery.h
+    query/data/MaxQuery.cpp
+    query/data/MinQuery.h
+    query/data/MinQuery.cpp
+    query/data/SelectQuery.h
+    query/data/SelectQuery.cpp
+    query/data/SumQuery.h
+    query/data/SumQuery.cpp
+    query/data/SwapQuery.h
+    query/data/SwapQuery.cpp
     query/data/UpdateQuery.h
     query/data/UpdateQuery.cpp
     utils/formatter.h
