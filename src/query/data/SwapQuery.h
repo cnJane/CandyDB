@@ -9,10 +9,16 @@ class SwapQuery : public ComplexQuery {
     Table::FieldIndex field1 = Table::FieldIndex();
     Table::FieldIndex field2 = Table::FieldIndex();
 
+    Table::SizeType threadSize;
+    Table::Iterator tableIt;
+    Table::Iterator tableEnd;
+
 public:
     using ComplexQuery::ComplexQuery;
 
     QueryResult::Ptr execute() override;
+
+    void execute_thread(unsigned int index, size_t &count);
 
     std::string toString() override;
 };
