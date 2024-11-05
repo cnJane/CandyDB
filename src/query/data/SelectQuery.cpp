@@ -23,7 +23,7 @@ QueryResult::Ptr SelectQuery::execute() {
     if (initResult.second){
         auto numFields = this->operands.size();
 
-        vector<future<vector<Table::ValueType>>> futures;
+        std::vector<std::future<std::vector<std::pair<Table::KeyType,std::vector<Table::ValueType>>>>> futures;
         // will be replaced with parsedArgs.threads later. auto detect now
         auto numThreads = thread::hardware_concurrency();
         auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
@@ -38,7 +38,7 @@ QueryResult::Ptr SelectQuery::execute() {
 
         for (unsigned int i = 0; i < numThreads; i++) {
           futures.push_back(std::async(std::launch::async, [&queryIndex, &table, i, numFields, numThreads, chunkSize, this] {
-            std::vector<std::pair<Table::KeyType,std::vector<Table::int>>> selectedRows; // May have problem about int
+            std::vector<std::pair<Table::KeyType,std::vector<Table::ValueType>>> selectedRows; // May have problem about int
             auto begin = table.begin() + static_cast<int>(i * chunkSize);
             auto end = (i == numThreads - 1) ? table.end() : begin + static_cast<int>(chunkSize);
             for (auto it = begin; it != end; it++) {
@@ -55,7 +55,7 @@ QueryResult::Ptr SelectQuery::execute() {
         }
 
         for (auto& f : futures) {
-          auto selectedRowsPartial = f.get();
+          std::vector<std::pair<Table::KeyType,std::vector<Table::ValueType>>> selectedRowsPartial = f.get();
           for (size_t i = 0; i < selectedRowsPartial.size(); i++) {
             result[selectedRowsPartial[i].first] = std::move(selectedRowsPartial[i].second);
           }
