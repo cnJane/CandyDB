@@ -1,11 +1,11 @@
 project(lemondb)
 cmake_minimum_required(VERSION 2.7)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_FLAGS
     "-Wall -Wextra -Werror -pedantic -Wno-unused-result -Wconversion -Wno-unused-parameter -O2"
 )
-#set(CMAKE_CXX_CLANG_TIDY "clang-tidy;-checks=-*,clang-analyzer-*,performance-*,misc-*;-fix")
+#set(CMAKE_CXX_CLANG_TIDY "clang-tidy-18;-checks=-*,clang-analyzer-*,performance-*,misc-*,-performance-avoid-endl,-misc-include-cleaner;-fix")
 #set(CMAKE_CXX_CPPCHECK "cppcheck;--quiet")
 
 set(SOURCE_FILES
@@ -36,12 +36,14 @@ set(SOURCE_FILES
     query/management/QuitQuery.h
     query/management/PrintTableQuery.h
     query/management/PrintTableQuery.cpp
+    query/management/CopyTableQuery.h
+    query/management/CopyTableQuery.cpp
+    query/management/TruncateTableQuery.h
+    query/management/TruncateTableQuery.cpp
     query/data/InsertQuery.h
     query/data/InsertQuery.cpp
     query/data/UpdateQuery.h
     query/data/UpdateQuery.cpp
-    query/data/SwapQuery.h
-    query/data/SwapQuery.cpp
     utils/formatter.h
     utils/uexception.h)
 add_executable(lemondb main.cpp ${SOURCE_FILES})

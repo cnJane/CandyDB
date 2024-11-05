@@ -21,7 +21,8 @@ void parseArgs(int argc, char *argv[]) {
                              {"threads", required_argument, nullptr, 't'},
                              {nullptr, no_argument, nullptr, 0}};
   const char *shortOpts = "l:t:";
-  int opt, longIndex;
+  int opt = 0;
+  int longIndex = 0;
   while ((opt = getopt_long(argc, argv, shortOpts, longOpts, &longIndex)) !=
          -1) {
     if (opt == 'l') {
@@ -38,7 +39,7 @@ void parseArgs(int argc, char *argv[]) {
 std::string extractQueryString(std::istream &is) {
   std::string buf;
   do {
-    int ch = is.get();
+    int const ch = is.get();
     if (ch == ';')
       return buf;
     if (ch == EOF)
@@ -107,7 +108,7 @@ int main(int argc, char *argv[]) {
     try {
       // A very standard REPL
       // REPL: Read-Evaluate-Print-Loop
-      std::string queryStr = extractQueryString(is);
+      std::string const queryStr = extractQueryString(is);
       Query::Ptr query = p.parseQuery(queryStr);
       QueryResult::Ptr result = query->execute();
       std::cout << ++counter << "\n";
