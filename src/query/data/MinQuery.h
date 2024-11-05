@@ -3,15 +3,16 @@
 #include "../Query.h"
 
 class MinQuery : public ComplexQuery {
-    static constexpr const char *qname = "MIN";
-public:
-    using ComplexQuery::ComplexQuery;
+  static constexpr const char *qname = "MIN";
 
-    QueryResult::Ptr execute() override;
+public:
+  using ComplexQuery::ComplexQuery;
+
+  QueryResult::Ptr execute() override;
 
     std::string toString() override;
 
     QueryType getQueryType() const override { return QueryType::READ; }
 };
 
-#endif //PROJECT_MINQUERY_H
+#endif // PROJECT_MINQUERY_H

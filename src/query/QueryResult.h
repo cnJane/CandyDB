@@ -130,7 +130,8 @@ class SelectResult : public SucceededQueryResult {
 public:
   bool display() override { return true; }
 
-  explicit SelectResult(std::vector<std::string> outputData) : input(outputData) {}
+  explicit SelectResult(std::vector<std::string> outputData)
+      : input(outputData) {}
 
 protected:
   std::ostream &output(std::ostream &os) const override {

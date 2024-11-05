@@ -58,8 +58,8 @@ void Database::dropTable(const std::string &tableName) {
 void Database::truncateTable(const std::string &tableName) {
   auto it = this->tables.find(tableName);
   if (it == this->tables.end()) {
-    throw TableNameNotFound("Error when trying to truncate table \"" + tableName +
-                            "\". Table not found.");
+    throw TableNameNotFound("Error when trying to truncate table \"" +
+                            tableName + "\". Table not found.");
   }
   it->second->clear();
 }
@@ -184,7 +184,8 @@ Table &Database::loadTableFromStream(std::istream &is,
   return db.registerTable(std::move(table));
 }
 
-Table &Database::copyTable(const std::string &tableNameOld, const std::string &tableNameNew) {
+Table &Database::copyTable(const std::string &tableNameOld,
+                           const std::string &tableNameNew) {
   auto &db = Database::getInstance();
 
   // throw error if new tableName duplicates
