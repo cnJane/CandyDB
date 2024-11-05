@@ -45,8 +45,8 @@ public:
     return QueryType::NOP; 
   }
 
-  std::pair<QueryType, const std::string&> getDependencyInfo() const {
-    return {getQueryType(), targetTable};
+  const std::string& getTargetTable() const {
+    return targetTable;
   }
 
   virtual ~Query() = default;
