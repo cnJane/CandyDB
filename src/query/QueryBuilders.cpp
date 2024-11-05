@@ -14,6 +14,8 @@
 #include "data/SelectQuery.h"
 #include "data/SumQuery.h"
 #include "data/UpdateQuery.h"
+#include "data/AddQuery.h"
+#include "data/SubQuery.h"
 #include "data/SwapQuery.h"
 #include "management/CopyTableQuery.h"
 #include "management/DropTableQuery.h"
@@ -181,13 +183,11 @@ Query::Ptr ComplexQueryBuilder::tryExtractQuery(TokenizedQueryString &query) {
     return std::make_unique<MaxQuery>(this->targetTable, this->operandToken,
                                       this->conditionToken);
   if (operation == "ADD")
-    return std::make_unique<NopQuery>(); // Not implemented
-                                         /*return std::make_unique<AddQuery>(
-                                                 this->targetTable, this->operandToken, this->conditionToken);*/
+    return std::make_unique<AddQuery>(this->targetTable, this->operandToken, 
+                                      this->conditionToken);
   if (operation == "SUB")
-    return std::make_unique<NopQuery>(); // Not implemented
-                                         /*return std::make_unique<SubQuery>(
-                                                 this->targetTable, this->operandToken, this->conditionToken);*/
+    return std::make_unique<SubQuery>(this->targetTable, this->operandToken, 
+                                      this->conditionToken);
   if (operation == "SWAP")
     return std::make_unique<SwapQuery>(this->targetTable, this->operandToken, 
                                        this->conditionToken);

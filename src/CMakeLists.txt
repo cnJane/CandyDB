@@ -56,6 +56,10 @@ set(SOURCE_FILES
     query/data/SwapQuery.cpp
     query/data/UpdateQuery.h
     query/data/UpdateQuery.cpp
+    query/data/AddQuery.cpp
+    query/data/AddQuery.h
+    query/data/SubQuery.cpp
+    query/data/SubQuery.h
     utils/formatter.h
     utils/uexception.h)
 add_executable(lemondb main.cpp ${SOURCE_FILES})
