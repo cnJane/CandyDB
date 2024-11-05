@@ -44,14 +44,6 @@ set(SOURCE_FILES
     query/data/InsertQuery.cpp
     query/data/UpdateQuery.h
     query/data/UpdateQuery.cpp
-    query/data/SumQuery.h
-    query/data/SumQuery.cpp
-    query/data/MinQuery.h
-    query/data/MinQuery.cpp
-    query/data/MaxQuery.h
-    query/data/MaxQuery.cpp
-    query/data/SelectQuery.h
-    query/data/SelectQuery.cpp
     utils/formatter.h
     utils/uexception.h)
 add_executable(lemondb main.cpp ${SOURCE_FILES})
