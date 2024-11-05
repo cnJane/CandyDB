@@ -17,6 +17,8 @@ public:
     void execute_thread(Table::Iterator begin, Table::Iterator end, size_t &count);
 
     std::string toString() override;
+
+    QueryType getQueryType() const override { return QueryType::WRITE; }
 };
 
 #endif // SWAP_QUERY_H
