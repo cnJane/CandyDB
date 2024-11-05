@@ -24,7 +24,54 @@ void QueryManager::processResult(std::future<QueryResult::Ptr>& future) {
 }
 
 void QueryManager::executeRead(Query::Ptr&& query) {
+  auto tableName = query->getTargetTable();
+  ++backQueryID;
+  readOnTable[tableName] = backQueryID;
+  auto frontQueryID = backQueryID + 1 - resultQueue.size();
+  auto latestLoad = writeToTable[tableName];
+  while (frontQueryID <= latestLoad || backQueryID - frontQueryID + 1 > maxConcurrentQuery) {
+    processResult(resultQueue.front());
+    resultQueue.pop();
+    frontQueryID++;
+  }
+  resultQueue.push(std::async(std::launch::async, [query = std::move(query)]() { return query->execute(); }));
+}
 
+void QueryManager::executeWrite(Query::Ptr&& query) {
+  auto tableName = query->getTargetTable();
+  ++backQueryID;
+  auto frontQueryID = backQueryID + 1 - resultQueue.size();
+  auto latestLoad = writeToTable[tableName];
+  auto latestRead = readOnTable[tableName];
+  auto latestToProcess = std::max(latestLoad, latestRead);
+  while (frontQueryID <= latestToProcess || backQueryID - frontQueryID + 1 > maxConcurrentQuery) {
+    processResult(resultQueue.front());
+    resultQueue.pop();
+    frontQueryID++;
+  }
+  resultQueue.push(std::async(std::launch::async, [query = std::move(query)]() { return query->execute(); }));
+}
+
+void QueryManager::executeLoad(Query::Ptr&& query) {
+  auto tableName = query->getTargetTable();
+  ++backQueryID;
+  writeToTable[tableName] = backQueryID;
+  auto frontQueryID = backQueryID + 1 - resultQueue.size();
+  while (backQueryID - frontQueryID + 1 > maxConcurrentQuery) {
+    processResult(resultQueue.front());
+    resultQueue.pop();
+    frontQueryID++;
+  }
+  resultQueue.push(std::async(std::launch::async, [query = std::move(query)]() { return query->execute(); }));
+}
+
+void QueryManager::executeQuit(Query::Ptr&& query) {
+  while (!resultQueue.empty()) {
+    processResult(resultQueue.front());
+    resultQueue.pop();
+  }
+  std::cout.flush();
+  std::cerr.flush();
 }
 
 void QueryManager::execute(Query::Ptr&& query) {
