@@ -53,20 +53,6 @@ QueryResult::Ptr SubQuery::execute() {
                 count += counts[i];
             }
             cout << "Affected " << count << " rows." << endl;
-            // int count = 0;
-            // auto dest = this->fieldId.back();
-            // for (auto it = table.begin(); it != table.end(); ++it) {
-            //     if (this->evalCondition(*it)) {
-            //         auto itId = this->fieldId.begin();
-            //         auto temp = (*it)[*itId];
-            //         for (++itId; itId != this->fieldId.end() - 1; ++itId) {
-            //             temp -= (*it)[*itId];
-            //         }
-            //         (*it)[dest] = temp;
-            //         count++;
-            //     }
-            // }
-            // cout << "Affected " << count << " rows." << endl;
         }
         return make_unique<SuccessMsgResult>(qname);
     } catch (const TableNameNotFound &e) {
