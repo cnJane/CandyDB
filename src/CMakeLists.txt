@@ -60,6 +60,8 @@ set(SOURCE_FILES
     query/data/AddQuery.h
     query/data/SubQuery.cpp
     query/data/SubQuery.h
+    query/data/CountQuery.cpp
+    query/data/CountQuery.h
     utils/formatter.h
     utils/uexception.h)
 add_executable(lemondb main.cpp ${SOURCE_FILES})
