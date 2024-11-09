@@ -44,7 +44,6 @@ QueryResult::Ptr MinQuery::execute() {
       */
       // task-based multi-thread version
       auto result = initCondition(table);
-      string resultStr = "ANSWER = ";
       if (result.second) {
         auto numFields = this->operands.size();
         vector<future<vector<Table::ValueType>>> futures;
@@ -78,15 +77,9 @@ QueryResult::Ptr MinQuery::execute() {
             minVals[i] = std::min(minVals[i], minValsPartial[i]);
           }
         }
-        // result string: ( minVal1, minVal2, ... )
-        resultStr += ("( ");
-        for (size_t i = 0; i < numFields; i++) {
-          resultStr += std::to_string(minVals[i]);
-          resultStr += " ";
-        }
-        resultStr += ")";
+        return make_unique<SuccessMsgResult>(minVals);
       }
-      return make_unique<SuccessMsgResult>(qname, resultStr);
+      return make_unique<SuccessMsgResult>(vector<Table::ValueType>());
   } catch (const TableNameNotFound &e) {
     return make_unique<ErrorMsgResult>(qname, this->targetTable,
                                        "No such table."s);

@@ -19,7 +19,6 @@ QueryResult::Ptr MaxQuery::execute() {
     auto &table = db[this->targetTable];
     // task-based multi-thread version
     auto result = initCondition(table);
-    string resultStr = "ANSWER = ";
     if (result.second) {
       auto numFields = this->operands.size();
       vector<future<vector<Table::ValueType>>> futures;
@@ -53,14 +52,9 @@ QueryResult::Ptr MaxQuery::execute() {
           maxVals[i] = std::max(maxVals[i], maxValsPartial[i]);
         }
       }
-      resultStr += ("( ");
-      for (size_t i = 0; i < numFields; i++) {
-        resultStr += std::to_string(maxVals[i]);
-        resultStr += " ";
-      }
-      resultStr += ")";
+      return make_unique<SuccessMsgResult>(maxVals);
     }
-    return make_unique<SuccessMsgResult>(qname, resultStr);
+    return make_unique<SuccessMsgResult>(vector<Table::ValueType>());
   } catch (const TableNameNotFound &e) {
     return make_unique<ErrorMsgResult>(qname, this->targetTable,
                                        "No such table."s);

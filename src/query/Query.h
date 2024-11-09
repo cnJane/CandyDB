@@ -12,6 +12,8 @@
 #include "../db/Table.h"
 #include "QueryResult.h"
 
+enum class QueryType { READ, WRITE, LOAD, NOP, QUIT };
+
 struct QueryCondition {
   std::string field;
   size_t fieldId;
@@ -27,6 +29,7 @@ protected:
   int id = -1;
 
 public:
+
   Query() = default;
 
   explicit Query(std::string targetTable)
@@ -37,6 +40,14 @@ public:
   virtual QueryResult::Ptr execute() = 0;
 
   virtual std::string toString() = 0;
+
+  virtual QueryType getQueryType() const { 
+    return QueryType::NOP; 
+  }
+
+  const std::string& getTargetTable() const {
+    return targetTable;
+  }
 
   virtual ~Query() = default;
 };
