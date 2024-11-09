@@ -17,7 +17,7 @@ public:
 
   std::string toString() override;
 
-  QueryType getQueryType() const override { return QueryType::WRITE; }
+  QueryType getQueryType() const override { return QueryType::READ; }
 };
 
 #endif // PROJECT_COUNTQUERY_H
