@@ -1,5 +1,3 @@
-LOAD ../db/t2.tbl;
-MAX ( c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 cA cB cC cD cE cF ) FROM t1;
-MAX ( c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c1A c1B c1C c1D c1E c1F ) FROM t1;
-MAX ( c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c2A c2B c2C c2D c2E c2F ) FROM t1;
-QUIT;
+version https://git-lfs.github.com/spec/v1
+oid sha256:3e3217f5658c18e243b6fbd4467e319fc7e5eba781e7f17f4e4acc5d7fa4b9f6
+size 252

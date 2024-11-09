@@ -55,6 +55,15 @@ void Database::dropTable(const std::string &tableName) {
   this->tables.erase(it);
 }
 
+void Database::truncateTable(const std::string &tableName) {
+  auto it = this->tables.find(tableName);
+  if (it == this->tables.end()) {
+    throw TableNameNotFound("Error when trying to truncate table \"" +
+                            tableName + "\". Table not found.");
+  }
+  it->second->clear();
+}
+
 void Database::printAllTable() {
   const int width = 15;
   std::cout << "Database overview:" << std::endl;
@@ -103,7 +112,7 @@ std::string Database::getFileTableName(const std::string &fileName) {
 Table &Database::loadTableFromStream(std::istream &is,
                                      const std::string &source) {
   auto &db = Database::getInstance();
-  std::string errString =
+  std::string const errString =
       !source.empty() ? R"(Invalid table (from "?") format: )"_f % source
                       : "Invalid table format: ";
 
@@ -173,6 +182,18 @@ Table &Database::loadTableFromStream(std::istream &is,
   }
 
   return db.registerTable(std::move(table));
+}
+
+Table &Database::copyTable(const std::string &tableNameOld,
+                           const std::string &tableNameNew) {
+  auto &db = Database::getInstance();
+
+  // throw error if new tableName duplicates
+  db.testDuplicate(tableNameNew);
+  const Table &tableOld = db[tableNameOld];
+
+  auto tableNew = std::make_unique<Table>(tableNameNew, tableOld);
+  return db.registerTable(std::move(tableNew));
 }
 
 void Database::exit() {

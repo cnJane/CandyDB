@@ -39,6 +39,8 @@ public:
 
   void dropTable(const std::string &tableName);
 
+  void truncateTable(const std::string &tableName);
+
   void printAllTable();
 
   Table &operator[](const std::string &tableName);
@@ -69,6 +71,9 @@ public:
    * @return reference of loaded table
    */
   Table &loadTableFromStream(std::istream &is, const std::string &source = "");
+
+  Table &copyTable(const std::string &tableNameOld,
+                   const std::string &tableNameNew);
 
   void exit();
 };

@@ -21,6 +21,8 @@ set(SOURCE_FILES
     query/QueryResult.cpp
     query/QueryBuilders.h
     query/QueryBuilders.cpp
+    query/QueryManager.h
+    query/QueryManager.cpp
     query/management/LoadTableQuery.h
     query/management/LoadTableQuery.cpp
     query/management/DropTableQuery.h
@@ -36,18 +38,32 @@ set(SOURCE_FILES
     query/management/QuitQuery.h
     query/management/PrintTableQuery.h
     query/management/PrintTableQuery.cpp
+    query/management/CopyTableQuery.h
+    query/management/CopyTableQuery.cpp
+    query/management/TruncateTableQuery.h
+    query/management/TruncateTableQuery.cpp
     query/data/InsertQuery.h
     query/data/InsertQuery.cpp
-    query/data/UpdateQuery.h
-    query/data/UpdateQuery.cpp
-    query/data/SumQuery.h
-    query/data/SumQuery.cpp
-    query/data/MinQuery.h
-    query/data/MinQuery.cpp
     query/data/MaxQuery.h
     query/data/MaxQuery.cpp
     query/data/DuplicateQuery.h
     query/data/DuplicateQuery.cpp
+    query/data/DeleteQuery.cpp
+    query/data/DeleteQuery.h
+    query/data/MinQuery.h
+    query/data/MinQuery.cpp
+    query/data/SelectQuery.h
+    query/data/SelectQuery.cpp
+    query/data/SumQuery.h
+    query/data/SumQuery.cpp
+    query/data/SwapQuery.h
+    query/data/SwapQuery.cpp
+    query/data/UpdateQuery.h
+    query/data/UpdateQuery.cpp
+    query/data/AddQuery.cpp
+    query/data/AddQuery.h
+    query/data/SubQuery.cpp
+    query/data/SubQuery.h
     utils/formatter.h
     utils/uexception.h)
 add_executable(lemondb main.cpp ${SOURCE_FILES})

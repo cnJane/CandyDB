@@ -75,7 +75,7 @@ class SuccessMsgResult : public SucceededQueryResult {
   std::string msg;
 
 public:
-  bool display() override { return false; }
+  bool display() override { return true; }
 
   explicit SuccessMsgResult(const int number) {
     this->msg = R"(ANSWER = "?".)"_f % number;
@@ -121,6 +121,24 @@ public:
 protected:
   std::ostream &output(std::ostream &os) const override {
     return os << "Affected ? rows."_f % affectedRows << "\n";
+  }
+};
+
+class SelectResult : public SucceededQueryResult {
+  std::vector<std::string> input;
+
+public:
+  bool display() override { return true; }
+
+  explicit SelectResult(std::vector<std::string> outputData)
+      : input(outputData) {}
+
+protected:
+  std::ostream &output(std::ostream &os) const override {
+    for (const auto &line : this->input) {
+      os << line << "\n";
+    }
+    return os;
   }
 };
 
