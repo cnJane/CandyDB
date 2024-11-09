@@ -366,6 +366,15 @@ public:
    * @return the origin ostream
    */
   friend std::ostream &operator<<(std::ostream &os, const Table &table);
+
+  Iterator DeleteRow(Iterator it) {
+    auto keyMapIt = keyMap.find(it->key());
+    if (keyMapIt != keyMap.end()) {
+      keyMap.erase(keyMapIt);
+    }
+    auto next_it = data.erase(it->it);
+    return Iterator(next_it, it->table);
+  }
 };
 
 std::ostream &operator<<(std::ostream &os, const Table &table);

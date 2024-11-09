@@ -46,6 +46,10 @@ set(SOURCE_FILES
     query/data/InsertQuery.cpp
     query/data/MaxQuery.h
     query/data/MaxQuery.cpp
+    query/data/DuplicateQuery.h
+    query/data/DuplicateQuery.cpp
+    query/data/DeleteQuery.cpp
+    query/data/DeleteQuery.h
     query/data/MinQuery.h
     query/data/MinQuery.cpp
     query/data/SelectQuery.h

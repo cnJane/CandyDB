@@ -10,6 +10,8 @@
 #include "../db/Database.h"
 #include "data/AddQuery.h"
 #include "data/CountQuery.h"
+#include "data/DeleteQuery.h"
+#include "data/DuplicateQuery.h"
 #include "data/InsertQuery.h"
 #include "data/MaxQuery.h"
 #include "data/MinQuery.h"
@@ -163,13 +165,11 @@ Query::Ptr ComplexQueryBuilder::tryExtractQuery(TokenizedQueryString &query) {
     return std::make_unique<SelectQuery>(this->targetTable, this->operandToken,
                                          this->conditionToken);
   if (operation == "DELETE")
-    return std::make_unique<NopQuery>(); // Not implemented
-  /*return std::make_unique<DeleteQuery>(
-          this->targetTable, this->operandToken, this->conditionToken);*/
+    return std::make_unique<DeleteQuery>(this->targetTable, this->operandToken,
+                                         this->conditionToken);
   if (operation == "DUPLICATE")
-    return std::make_unique<NopQuery>(); // Not implemented
-  /*return std::make_unique<DuplicateQuery>(
-          this->targetTable, this->operandToken, this->conditionToken);*/
+    return std::make_unique<DuplicateQuery>(
+        this->targetTable, this->operandToken, this->conditionToken);
   if (operation == "COUNT")
     return std::make_unique<CountQuery>(this->targetTable, this->operandToken,
                                         this->conditionToken);
