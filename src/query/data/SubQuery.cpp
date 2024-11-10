@@ -25,6 +25,7 @@ QueryResult::Ptr SubQuery::execute() {
             }
         }
         auto result = initCondition(table);
+        int count = 0;
         if (result.second) {
             unsigned int threadNum = thread::hardware_concurrency();
             if (threadNum > static_cast<unsigned int>(table.size())) threadNum = static_cast<unsigned int>(table.size());
@@ -32,7 +33,7 @@ QueryResult::Ptr SubQuery::execute() {
             threadSize += (table.size() % threadNum != 0);
             
             vector<thread> threads;
-            vector<size_t> counts;
+            vector<int> counts;
             counts.reserve(static_cast<unsigned long>(threadNum));
 
             for (unsigned int i = 0; i < threadNum; i++) {
@@ -47,14 +48,12 @@ QueryResult::Ptr SubQuery::execute() {
                 threads.emplace_back(&SubQuery::execute_thread, this, it_begin, it_end, ref(counts[i]));
             }
 
-            size_t count = 0;
             for (unsigned int i = 0; i < threadNum; ++i) {
                 threads[i].join();
                 count += counts[i];
             }
-            cout << "Affected " << count << " rows." << endl;
         }
-        return make_unique<SuccessMsgResult>(qname);
+        return make_unique<RecordCountResult>(count);
     } catch (const TableNameNotFound &e) {
         return make_unique<ErrorMsgResult>(qname, this->targetTable,
                                         "No such table."s);
@@ -70,7 +69,7 @@ QueryResult::Ptr SubQuery::execute() {
     }
 }
 
-void SubQuery::execute_thread(Table::Iterator begin, Table::Iterator end, size_t &count) {
+void SubQuery::execute_thread(Table::Iterator begin, Table::Iterator end, int &count) {
     auto dest = this->fieldId.back();
     for (auto &it = begin; it != end; ++it) {
         if (this->evalCondition(*it)) {
