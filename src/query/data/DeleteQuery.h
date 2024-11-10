@@ -5,9 +5,6 @@
 
 class DeleteQuery : public ComplexQuery {
   static constexpr const char *qname = "DELETE";
-  Table::ValueType fieldValue;
-  Table::FieldIndex fieldId;
-  Table::KeyType keyValue;
 
 public:
   using ComplexQuery::ComplexQuery;
