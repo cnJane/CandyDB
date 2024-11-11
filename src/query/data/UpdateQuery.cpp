@@ -3,7 +3,7 @@
 //
 
 #include "UpdateQuery.h"
-
+#include <future>
 #include "../../db/Database.h"
 
 constexpr const char *UpdateQuery::qname;
@@ -15,7 +15,7 @@ QueryResult::Ptr UpdateQuery::execute() {
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
   Database &db = Database::getInstance();
-  Table::SizeType counter = 0;
+  atomic<Table::SizeType> counter = 0;
   try {
     auto &table = db[this->targetTable];
     if (this->operands[0] == "KEY") {
@@ -25,16 +25,40 @@ QueryResult::Ptr UpdateQuery::execute() {
       this->fieldValue =
           (Table::ValueType)strtol(this->operands[1].c_str(), nullptr, 10);
     }
-    auto result = initCondition(table);
-    if (result.second) {
-      for (auto it = table.begin(); it != table.end(); ++it) {
-        if (this->evalCondition(*it)) {
+    auto [key, quick_result] = initCondition(table);
+    if (quick_result) {
+      if (!key.empty()) {
+        auto obj = table[key];
+        if (obj) {
           if (this->keyValue.empty()) {
-            (*it)[this->fieldId] = this->fieldValue;
+            obj->get(this->fieldId) = this->fieldValue;
           } else {
-            it->setKey(this->keyValue);
+            obj->setKey(this->keyValue);
           }
           ++counter;
+        }
+      } else {
+        vector<future<void>> futures;
+        auto numThreads = thread::hardware_concurrency();
+        auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
+        for (unsigned int i = 0; i < numThreads; i++) {
+          futures.push_back(std::async(std::launch::async, [&table, i, numThreads, chunkSize, this, &counter] {
+            auto begin = table.begin() + static_cast<int>(i * chunkSize);
+            auto end = (i == numThreads - 1) ? table.end() : begin + static_cast<int>(chunkSize);
+            for (auto it = begin; it != end; ++it) {
+              if (this->evalCondition(*it)) {
+                if (this->keyValue.empty()) {
+                  (*it)[this->fieldId] = this->fieldValue;
+                } else {
+                  it->setKey(this->keyValue);
+                }
+                ++counter;
+              }
+            }
+          }));
+        }
+        for (auto &f : futures) {
+          f.get();
         }
       }
     }

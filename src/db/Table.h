@@ -59,6 +59,8 @@ private:
 
     Datum(const Datum &) = default;
 
+    Datum &operator=(const Datum &) = default;
+
     explicit Datum(const SizeType &size) {
       datum = std::vector<ValueType>(size, ValueType());
     }
@@ -366,6 +368,14 @@ public:
    * @return the origin ostream
    */
   friend std::ostream &operator<<(std::ostream &os, const Table &table);
+
+  inline Iterator DeleteRow(Iterator it) {
+    auto keyMapIt = keyMap.find(it->key());
+    if (keyMapIt != keyMap.end()) {
+      keyMap.erase(keyMapIt);
+    }
+    return Iterator(data.erase(it->it), it->table);
+  }
 };
 
 std::ostream &operator<<(std::ostream &os, const Table &table);
