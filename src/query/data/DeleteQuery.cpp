@@ -27,7 +27,7 @@ QueryResult::Ptr DeleteQuery::execute() {
         }
       }
     }
-    std::cout << "Returning\n";
+    //std::cout << "Returning\n";
     return make_unique<RecordCountResult>(counter);
   } catch (const TableNameNotFound &e) {
     return make_unique<ErrorMsgResult>(qname, this->targetTable,
