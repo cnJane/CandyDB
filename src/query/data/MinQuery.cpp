@@ -77,6 +77,9 @@ QueryResult::Ptr MinQuery::execute() {
             minVals[i] = std::min(minVals[i], minValsPartial[i]);
           }
         }
+        if (minVals[0] == std::numeric_limits<Table::ValueType>::max()) {
+          return make_unique<NullQueryResult>();
+        }
         return make_unique<SuccessMsgResult>(minVals);
       }
       return make_unique<SuccessMsgResult>(vector<Table::ValueType>());
