@@ -11,6 +11,7 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+#include <future>
 
 #include "../utils/formatter.h"
 #include "../utils/uexception.h"
@@ -58,6 +59,8 @@ private:
     Datum() = default;
 
     Datum(const Datum &) = default;
+
+    Datum &operator=(const Datum &) = default;
 
     explicit Datum(const SizeType &size) {
       datum = std::vector<ValueType>(size, ValueType());
@@ -271,6 +274,46 @@ public:
   Table(std::string name, const Table &origin)
       : fields(origin.fields), fieldMap(origin.fieldMap), data(origin.data),
         keyMap(origin.keyMap), tableName(std::move(name)) {}
+
+  /**
+   * Copy constructor from another table with multi-thread
+   * @param name: the table name (must be unique in the database)
+   * @param origin: the original table copied from
+   */
+  Table(std::string name, const Table &origin, const unsigned int numThreads)
+      : fields(origin.fields), fieldMap(origin.fieldMap),
+        keyMap(origin.keyMap), tableName(std::move(name)) {
+        size_t totalRows = origin.data.size();
+        size_t rowsPerThread = totalRows / (size_t) numThreads;
+
+        data.resize(totalRows);
+        //std::vector<std::thread> threads;
+        std::vector<std::future<void>> futures;
+
+        for (size_t i = 0; i < (size_t) numThreads; ++i) {
+            futures.emplace_back(std::async(std::launch::async, [&, i]() {
+                size_t start = i * rowsPerThread;
+                size_t end = (i == (size_t) numThreads - 1) ? totalRows : (i + 1) * rowsPerThread;
+
+                for (size_t j = start; j < end; j++) {
+                  const auto &originDatum = origin.data[j];
+
+                  std::vector<Table::ValueType> newData;
+                  newData.reserve(originDatum.datum.size());
+
+                  for (const auto &value : originDatum.datum) {
+                      newData.emplace_back(value); 
+                  }
+
+                  data[j] = Datum(originDatum.key, std::move(newData)); 
+                }
+            }));
+        }
+ 
+        for (auto &t : futures) {
+            t.get();
+        }
+  }
 
   /**
    * Find the index of a field in the fieldMap
