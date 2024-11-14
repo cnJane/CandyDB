@@ -59,7 +59,11 @@ private:
 
     Datum(const Datum &) = default;
 
-    explicit Datum(const SizeType &size) : datum(size, ValueType()) {}
+    Datum &operator=(const Datum &) = default;
+
+    explicit Datum(const SizeType &size) {
+      datum = std::vector<ValueType>(size, ValueType());
+    }
 
     template <class ValueTypeContainer>
     explicit Datum(const KeyType &key, const ValueTypeContainer &datum) {
@@ -364,6 +368,14 @@ public:
    * @return the origin ostream
    */
   friend std::ostream &operator<<(std::ostream &os, const Table &table);
+
+  inline Iterator DeleteRow(Iterator it) {
+    auto keyMapIt = keyMap.find(it->key());
+    if (keyMapIt != keyMap.end()) {
+      keyMap.erase(keyMapIt);
+    }
+    return Iterator(data.erase(it->it), it->table);
+  }
 };
 
 std::ostream &operator<<(std::ostream &os, const Table &table);
