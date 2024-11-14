@@ -14,7 +14,9 @@ QueryResult::Ptr CopyTableQuery::execute() {
   using namespace std;
   Database &db = Database::getInstance();
   try {
-    db.copyTable(targetTable, this->fileName);
+    // will be replaced with parsedArgs.threads later. auto detect now
+    auto numThreads = thread::hardware_concurrency();
+    db.copyTableMulti(targetTable, this->fileName, numThreads);
     return make_unique<SuccessMsgResult>(qname, targetTable);
   } catch (const TableNameNotFound &e) {
     return make_unique<ErrorMsgResult>(qname, targetTable, "No such table."s);
