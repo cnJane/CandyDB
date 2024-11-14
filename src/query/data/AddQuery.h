@@ -6,7 +6,7 @@
 
 class AddQuery : public ComplexQuery {
   static constexpr const char *qname = "ADD";
-  
+
   std::vector<Table::FieldIndex> fieldId;
 
 public:
@@ -20,6 +20,5 @@ public:
 
   QueryType getQueryType() const override { return QueryType::WRITE; }
 };
-
 
 #endif // ADD_QUERY_H

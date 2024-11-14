@@ -31,7 +31,6 @@ protected:
   int id = -1;
 
 public:
-
   Query() = default;
 
   explicit Query(std::string targetTable)
@@ -43,13 +42,9 @@ public:
 
   virtual std::string toString() = 0;
 
-  virtual QueryType getQueryType() const { 
-    return QueryType::NOP; 
-  }
+  virtual QueryType getQueryType() const { return QueryType::NOP; }
 
-  const std::string& getTargetTable() const {
-    return targetTable;
-  }
+  const std::string &getTargetTable() const { return targetTable; }
 
   virtual ~Query() = default;
 };

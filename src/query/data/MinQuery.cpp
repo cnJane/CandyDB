@@ -34,47 +34,53 @@ QueryResult::Ptr MinQuery::execute() {
       }
       cout << resultStr << endl;
       */
-      // task-based multi-thread version
-      auto result = initCondition(table);
-      if (result.second) {
-        auto numFields = this->operands.size();
-        vector<future<vector<Table::ValueType>>> futures;
-        // will be replaced with parsedArgs.threads later. auto detect now
-        auto numThreads = thread::hardware_concurrency();
-        auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
-        vector<Table::FieldIndex> queryIndex(numFields);
-        for (size_t i = 0; i < numFields; i++) {
-          queryIndex[i] = table.getFieldIndex(this->operands[i]);
-        }
-        for (unsigned int i = 0; i < numThreads; i++) {
-          futures.push_back(std::async(std::launch::async, [&queryIndex, &table, i, numFields, numThreads, chunkSize, this] {
-            vector<Table::ValueType> minVals(numFields, std::numeric_limits<Table::ValueType>::max());
-            auto begin = table.begin() + static_cast<int>(i * chunkSize);
-            auto end = (i == numThreads - 1) ? table.end() : begin + static_cast<int>(chunkSize);
-            for (auto it = begin; it != end; it++) {
-              const auto& row = *it;
-              if (this->evalCondition(row)) {
-                for (size_t j = 0; j < numFields; j++) {
-                  minVals[j] = std::min(minVals[j], row[queryIndex[j]]);
+    // task-based multi-thread version
+    auto result = initCondition(table);
+    if (result.second) {
+      auto numFields = this->operands.size();
+      vector<future<vector<Table::ValueType>>> futures;
+      // will be replaced with parsedArgs.threads later. auto detect now
+      auto numThreads = thread::hardware_concurrency();
+      auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
+      vector<Table::FieldIndex> queryIndex(numFields);
+      for (size_t i = 0; i < numFields; i++) {
+        queryIndex[i] = table.getFieldIndex(this->operands[i]);
+      }
+      for (unsigned int i = 0; i < numThreads; i++) {
+        futures.push_back(
+            std::async(std::launch::async, [&queryIndex, &table, i, numFields,
+                                            numThreads, chunkSize, this] {
+              vector<Table::ValueType> minVals(
+                  numFields, std::numeric_limits<Table::ValueType>::max());
+              auto begin = table.begin() + static_cast<int>(i * chunkSize);
+              auto end = (i == numThreads - 1)
+                             ? table.end()
+                             : begin + static_cast<int>(chunkSize);
+              for (auto it = begin; it != end; it++) {
+                const auto &row = *it;
+                if (this->evalCondition(row)) {
+                  for (size_t j = 0; j < numFields; j++) {
+                    minVals[j] = std::min(minVals[j], row[queryIndex[j]]);
+                  }
                 }
               }
-            }
-            return minVals;
-          }));
-        }
-        vector<Table::ValueType> minVals(numFields, std::numeric_limits<Table::ValueType>::max());
-        for (auto& f : futures) {
-          auto minValsPartial = f.get();
-          for (size_t i = 0; i < numFields; i++) {
-            minVals[i] = std::min(minVals[i], minValsPartial[i]);
-          }
-        }
-        if (minVals[0] == std::numeric_limits<Table::ValueType>::max()) {
-          return make_unique<NullQueryResult>();
-        }
-        return make_unique<SuccessMsgResult>(minVals);
+              return minVals;
+            }));
       }
-      return make_unique<SuccessMsgResult>(vector<Table::ValueType>());
+      vector<Table::ValueType> minVals(
+          numFields, std::numeric_limits<Table::ValueType>::max());
+      for (auto &f : futures) {
+        auto minValsPartial = f.get();
+        for (size_t i = 0; i < numFields; i++) {
+          minVals[i] = std::min(minVals[i], minValsPartial[i]);
+        }
+      }
+      if (minVals[0] == std::numeric_limits<Table::ValueType>::max()) {
+        return make_unique<NullQueryResult>();
+      }
+      return make_unique<SuccessMsgResult>(minVals);
+    }
+    return make_unique<SuccessMsgResult>(vector<Table::ValueType>());
   } catch (const TableNameNotFound &e) {
     return make_unique<ErrorMsgResult>(qname, this->targetTable,
                                        "No such table."s);

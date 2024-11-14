@@ -20,5 +20,4 @@ public:
   QueryType getQueryType() const override { return QueryType::WRITE; }
 };
 
-
 #endif // SUB_QUERY_H

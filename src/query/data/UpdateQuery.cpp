@@ -3,8 +3,8 @@
 //
 
 #include "UpdateQuery.h"
-#include <future>
 #include "../../db/Database.h"
+#include <future>
 
 constexpr const char *UpdateQuery::qname;
 
@@ -42,20 +42,24 @@ QueryResult::Ptr UpdateQuery::execute() {
         auto numThreads = thread::hardware_concurrency();
         auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
         for (unsigned int i = 0; i < numThreads; i++) {
-          futures.push_back(std::async(std::launch::async, [&table, i, numThreads, chunkSize, this, &counter] {
-            auto begin = table.begin() + static_cast<int>(i * chunkSize);
-            auto end = (i == numThreads - 1) ? table.end() : begin + static_cast<int>(chunkSize);
-            for (auto it = begin; it != end; ++it) {
-              if (this->evalCondition(*it)) {
-                if (this->keyValue.empty()) {
-                  (*it)[this->fieldId] = this->fieldValue;
-                } else {
-                  it->setKey(this->keyValue);
+          futures.push_back(
+              std::async(std::launch::async, [&table, i, numThreads, chunkSize,
+                                              this, &counter] {
+                auto begin = table.begin() + static_cast<int>(i * chunkSize);
+                auto end = (i == numThreads - 1)
+                               ? table.end()
+                               : begin + static_cast<int>(chunkSize);
+                for (auto it = begin; it != end; ++it) {
+                  if (this->evalCondition(*it)) {
+                    if (this->keyValue.empty()) {
+                      (*it)[this->fieldId] = this->fieldValue;
+                    } else {
+                      it->setKey(this->keyValue);
+                    }
+                    ++counter;
+                  }
                 }
-                ++counter;
-              }
-            }
-          }));
+              }));
         }
         for (auto &f : futures) {
           f.get();

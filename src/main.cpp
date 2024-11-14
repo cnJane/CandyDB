@@ -10,8 +10,8 @@
 #include <thread>
 
 #include "query/QueryBuilders.h"
-#include "query/QueryParser.h"
 #include "query/QueryManager.h"
+#include "query/QueryParser.h"
 
 struct {
   std::string listen;
