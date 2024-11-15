@@ -4,13 +4,13 @@
 
 #include "InsertQuery.h"
 
-#include "../../db/Database.h"
-#include "../QueryResult.h"
 #include <algorithm>
 #include <memory>
 #include <string>
 #include <utility>
 #include <vector>
+#include "../../db/Database.h"
+#include "../QueryResult.h"
 
 constexpr const char *InsertQuery::qname;
 

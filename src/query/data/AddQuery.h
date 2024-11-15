@@ -3,6 +3,8 @@
 
 #include "../../db/Table.h"
 #include "../Query.h"
+#include <string>
+#include <vector>
 
 class AddQuery : public ComplexQuery {
   static constexpr const char *qname = "ADD";
