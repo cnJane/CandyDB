@@ -61,9 +61,7 @@ private:
 
     Datum &operator=(const Datum &) = default;
 
-    explicit Datum(const SizeType &size) {
-      datum = std::vector<ValueType>(size, ValueType());
-    }
+    explicit Datum(const SizeType &size) : datum(size, ValueType()) {} 
 
     template <class ValueTypeContainer>
     explicit Datum(const KeyType &key, const ValueTypeContainer &datum) {
@@ -296,6 +294,8 @@ public:
    */
   Object::Ptr operator[](const KeyType &key);
 
+  ConstObject::Ptr operator[](const KeyType &key) const;
+
   /**
    * Set the name of the table
    * @param name
@@ -384,11 +384,11 @@ template <class FieldIDContainer>
 Table::Table(const std::string &name, const FieldIDContainer &fields)
     : fields(fields.cbegin(), fields.cend()), tableName(name) {
   SizeType i = 0;
-  for (const auto &field : fields) {
-    if (field == "KEY")
+  for (const auto &the_field : fields) { // avoid shadowing
+    if (the_field == "KEY")
       throw MultipleKey("Error creating table \"" + name +
                         "\": Multiple KEY field.");
-    fieldMap.emplace(field, i++);
+    fieldMap.emplace(the_field, i++);
   }
 }
 

@@ -12,8 +12,8 @@ QueryResult::Ptr CountQuery::execute() {
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
   Database &db = Database::getInstance();
-  int counter = 0;
   try {
+    int counter = 0;
     auto &table = db[this->targetTable];
     auto result = initCondition(table);
     auto current_end = table.end();

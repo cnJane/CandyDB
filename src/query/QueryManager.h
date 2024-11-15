@@ -21,7 +21,7 @@ class QueryManager {
   void processResult(std::future<QueryResult::Ptr> &future);
 
 public:
-  QueryManager(size_t maxConcurrentQuery)
+  explicit QueryManager(size_t maxConcurrentQuery)
       : maxConcurrentQuery(maxConcurrentQuery) {}
 
   void execute(Query::Ptr &&query);

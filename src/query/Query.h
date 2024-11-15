@@ -89,16 +89,16 @@ public:
    */
   bool evalCondition(const Table::Object &object);
 
-  /**
-   * This function seems have small effect and causes somme bugs
-   * so it is not used actually
-   * @param table
-   * @param function
-   * @return
-   */
-  bool testKeyCondition(
-      Table &table,
-      const std::function<void(bool, Table::Object::Ptr &&)> &function);
+  // /**
+  //  * This function seems have small effect and causes somme bugs
+  //  * so it is not used actually
+  //  * @param table
+  //  * @param function
+  //  * @return
+  //  */
+  // bool testKeyCondition(
+  //     Table &table,
+  //     const std::function<void(bool, Table::Object::Ptr &&)> &function);
 
   ComplexQuery(std::string targetTable, std::vector<std::string> operands,
                std::vector<QueryCondition> condition)

@@ -22,6 +22,12 @@ public:
   std::string toString() override;
 
   QueryType getQueryType() const override { return QueryType::WRITE; }
+
+  UpdateQuery(std::string targetTable, std::vector<std::string> operands,
+               std::vector<QueryCondition> condition)
+    : ComplexQuery(std::move(targetTable), std::move(operands), std::move(condition)), 
+     fieldValue(), fieldId(), keyValue() {}
+
 };
 
 #endif // PROJECT_UPDATEQUERY_H
