@@ -1,7 +1,11 @@
 #include "AddQuery.h"
+
 #include "../../db/Database.h"
 #include "../../db/Table.h"
+#include <memory>
+#include <string>
 #include <thread>
+#include <vector>
 
 constexpr const char *AddQuery::qname;
 
@@ -33,7 +37,7 @@ QueryResult::Ptr AddQuery::execute() {
 
       vector<thread> threads;
       vector<int> counts;
-      counts.reserve(static_cast<unsigned long>(threadNum));
+      counts.reserve(static_cast<size_t>(threadNum));
 
       for (unsigned int i = 0; i < threadNum; i++) {
         Table::Iterator it_begin =

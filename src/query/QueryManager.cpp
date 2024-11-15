@@ -1,10 +1,13 @@
 #include "QueryManager.h"
 
+#include <algorithm>
 #include <future>
 #include <iostream>
 #include <queue>
 #include <string>
 #include <unordered_map>
+#include <utility>
+
 void QueryManager::processResult(std::future<QueryResult::Ptr> &future) {
   auto result = future.get();
   std::cout << ++counter << "\n";

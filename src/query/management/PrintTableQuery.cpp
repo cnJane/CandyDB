@@ -14,7 +14,7 @@ QueryResult::Ptr PrintTableQuery::execute() {
   using namespace std;
   const Database &db = Database::getInstance();
   try {
-    auto &table = db[this->targetTable];
+    const auto &table = db[this->targetTable];
     cout << "================\n";
     cout << "TABLE = ";
     cout << table;

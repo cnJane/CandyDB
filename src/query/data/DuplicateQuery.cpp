@@ -1,6 +1,10 @@
 #include "DuplicateQuery.h"
 
 #include "../../db/Database.h"
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 constexpr const char *DuplicateQuery::qname;
 

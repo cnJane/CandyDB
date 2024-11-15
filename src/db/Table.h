@@ -61,7 +61,7 @@ private:
 
     Datum &operator=(const Datum &) = default;
 
-    explicit Datum(const SizeType &size) : datum(size, ValueType()) {} 
+    explicit Datum(const SizeType &size) : datum(size, ValueType()) {}
 
     template <class ValueTypeContainer>
     explicit Datum(const KeyType &key, const ValueTypeContainer &datum) {
