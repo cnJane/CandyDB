@@ -9,6 +9,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+
 #include "../../db/Database.h"
 #include "../QueryResult.h"
 
