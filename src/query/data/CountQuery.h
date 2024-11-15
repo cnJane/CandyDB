@@ -5,8 +5,9 @@
 #ifndef PROJECT_COUNTQUERY_H
 #define PROJECT_COUNTQUERY_H
 
-#include "../Query.h"
 #include <string>
+
+#include "../Query.h"
 
 class CountQuery : public ComplexQuery {
   static constexpr const char *qname = "COUNT";

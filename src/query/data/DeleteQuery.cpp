@@ -1,9 +1,10 @@
 #include "DeleteQuery.h"
 
-#include "../../db/Database.h"
 #include <iostream>
 #include <memory>
 #include <string>
+
+#include "../../db/Database.h"
 
 constexpr const char *DeleteQuery::qname;
 

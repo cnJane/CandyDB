@@ -1,4 +1,5 @@
 #include "CountQuery.h"
+
 #include <iostream>
 #include <memory>
 #include <string>

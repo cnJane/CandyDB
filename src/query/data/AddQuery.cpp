@@ -1,11 +1,12 @@
 #include "AddQuery.h"
 
-#include "../../db/Database.h"
-#include "../../db/Table.h"
 #include <memory>
 #include <string>
 #include <thread>
 #include <vector>
+
+#include "../../db/Database.h"
+#include "../../db/Table.h"
 
 constexpr const char *AddQuery::qname;
 
