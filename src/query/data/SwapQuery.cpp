@@ -1,7 +1,9 @@
 #include "SwapQuery.h"
 
+#include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "../../db/Database.h"

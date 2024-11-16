@@ -8,7 +8,6 @@
 #include "../../db/Database.h"
 #include "../../db/Table.h"
 
-
 QueryResult::Ptr AddQuery::execute() {
   using std::literals::string_literals::operator""s;
   if (this->operands.empty())

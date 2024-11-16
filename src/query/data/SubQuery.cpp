@@ -1,5 +1,6 @@
 #include "SubQuery.h"
 
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -38,7 +39,7 @@ QueryResult::Ptr SubQuery::execute() {
       std::vector<int> counts;
       counts.reserve(static_cast<unsigned long>(threadNum));
 
-      for (unsigned int i = 0; i < threadNum; i++) {
+      for (size_t i = 0; i < threadNum; i++) {
         Table::Iterator it_begin =
             table.begin() +
             (static_cast<int>(threadSize) * static_cast<int>(i));

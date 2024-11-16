@@ -300,7 +300,7 @@ public:
    * Set the name of the table
    * @param name
    */
-  void setName(const std::string& name) { this->tableName = name; }
+  void setName(const std::string &name) { this->tableName = name; }
 
   /**
    * Get the name of the table

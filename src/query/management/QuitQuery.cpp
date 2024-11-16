@@ -4,6 +4,9 @@
 
 #include "QuitQuery.h"
 
+#include <memory>
+#include <string>
+
 #include "../../db/Database.h"
 
 std::string QuitQuery::toString() { return "QUERY = Quit"; }
