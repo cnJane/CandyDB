@@ -8,8 +8,6 @@
 
 #include "../../db/Database.h"
 
-constexpr const char *LoadTableQuery::qname;
-
 QueryResult::Ptr LoadTableQuery::execute() {
   using namespace std;
   Database &db = Database::getInstance();

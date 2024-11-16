@@ -300,7 +300,7 @@ public:
    * Set the name of the table
    * @param name
    */
-  void setName(const std::string name) { this->tableName = std::move(name); }
+  void setName(const std::string& name) { this->tableName = name; }
 
   /**
    * Get the name of the table
@@ -369,7 +369,7 @@ public:
    */
   friend std::ostream &operator<<(std::ostream &os, const Table &table);
 
-  inline Iterator DeleteRow(Iterator it) {
+  Iterator DeleteRow(Iterator it) {
     auto keyMapIt = keyMap.find(it->key());
     if (keyMapIt != keyMap.end()) {
       keyMap.erase(keyMapIt);

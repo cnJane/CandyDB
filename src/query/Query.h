@@ -5,6 +5,7 @@
 #ifndef PROJECT_QUERY_H
 #define PROJECT_QUERY_H
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -14,7 +15,7 @@
 #include "../db/Table.h"
 #include "QueryResult.h"
 
-enum class QueryType { READ, WRITE, LOAD, NOP, QUIT };
+enum class QueryType : std::uint8_t { READ, WRITE, LOAD, NOP, QUIT };
 
 struct QueryCondition {
   std::string field;

@@ -8,8 +8,6 @@
 
 #include "../../db/Database.h"
 
-constexpr const char *DumpTableQuery::qname;
-
 QueryResult::Ptr DumpTableQuery::execute() {
   using namespace std;
   const auto &db = Database::getInstance();

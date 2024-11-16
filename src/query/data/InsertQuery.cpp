@@ -13,8 +13,6 @@
 #include "../../db/Database.h"
 #include "../QueryResult.h"
 
-constexpr const char *InsertQuery::qname;
-
 QueryResult::Ptr InsertQuery::execute() {
   using std::literals::string_literals::operator""s;
   if (this->operands.empty())

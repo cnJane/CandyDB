@@ -6,8 +6,6 @@
 
 #include "../../db/Database.h"
 
-constexpr const char *CountQuery::qname;
-
 QueryResult::Ptr CountQuery::execute() {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() != 0)

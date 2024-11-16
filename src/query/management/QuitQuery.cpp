@@ -6,8 +6,6 @@
 
 #include "../../db/Database.h"
 
-constexpr const char *QuitQuery::qname;
-
 std::string QuitQuery::toString() { return "QUERY = Quit"; }
 
 QueryResult::Ptr QuitQuery::execute() {

@@ -6,8 +6,6 @@
 
 #include "../../db/Database.h"
 
-constexpr const char *TruncateTableQuery::qname;
-
 QueryResult::Ptr TruncateTableQuery::execute() {
   using namespace std;
   Database &db = Database::getInstance();

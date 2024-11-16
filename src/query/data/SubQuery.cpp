@@ -7,8 +7,6 @@
 #include "../../db/Database.h"
 #include "../../db/Table.h"
 
-constexpr const char *SubQuery::qname;
-
 QueryResult::Ptr SubQuery::execute() {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() < 2) {

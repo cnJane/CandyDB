@@ -8,7 +8,6 @@
 #include "../../db/Database.h"
 #include "../../db/Table.h"
 
-constexpr const char *AddQuery::qname;
 
 QueryResult::Ptr AddQuery::execute() {
   using std::literals::string_literals::operator""s;

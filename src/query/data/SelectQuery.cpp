@@ -10,8 +10,6 @@
 
 #include "../../db/Database.h"
 
-constexpr const char *SelectQuery::qname;
-
 QueryResult::Ptr SelectQuery::execute() {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() < 1) // There must have KEY

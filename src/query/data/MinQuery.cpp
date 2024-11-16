@@ -11,8 +11,6 @@
 #include "../../db/Database.h"
 #include "../QueryResult.h"
 
-constexpr const char *MinQuery::qname;
-
 QueryResult::Ptr MinQuery::execute() {
   using std::literals::string_literals::operator""s;
   Database &db = Database::getInstance();

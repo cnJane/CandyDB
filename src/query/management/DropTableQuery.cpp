@@ -6,8 +6,6 @@
 
 #include "../../db/Database.h"
 
-constexpr const char *DropTableQuery::qname;
-
 QueryResult::Ptr DropTableQuery::execute() {
   using namespace std;
   Database &db = Database::getInstance();

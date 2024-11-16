@@ -77,7 +77,7 @@ void QueryManager::executeLoad(Query::Ptr &&query) {
   writeToTable[tableName] = backQueryID;
 }
 
-void QueryManager::executeQuit(Query::Ptr &&query) {
+void QueryManager::executeQuit() {
   while (!resultQueue.empty()) {
     processResult(resultQueue.front());
     resultQueue.pop();
@@ -95,6 +95,6 @@ void QueryManager::execute(Query::Ptr &&query) {
   } else if (type == QueryType::LOAD) {
     executeLoad(std::move(query));
   } else if (type == QueryType::QUIT) {
-    executeQuit(std::move(query));
+    executeQuit();
   }
 }
