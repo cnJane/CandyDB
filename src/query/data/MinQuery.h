@@ -1,5 +1,8 @@
 #ifndef PROJECT_MINQUERY_H
 #define PROJECT_MINQUERY_H
+
+#include <string>
+
 #include "../Query.h"
 
 class MinQuery : public ComplexQuery {

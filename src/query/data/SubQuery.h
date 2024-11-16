@@ -1,6 +1,8 @@
 #ifndef SUB_QUERY_H
 #define SUB_QUERY_H
 
+#include <string>
+
 #include "../../db/Table.h"
 #include "../Query.h"
 

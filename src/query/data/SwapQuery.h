@@ -1,6 +1,8 @@
 #ifndef SWAP_QUERY_H
 #define SWAP_QUERY_H
 
+#include <string>
+
 #include "../Query.h"
 
 class SwapQuery : public ComplexQuery {

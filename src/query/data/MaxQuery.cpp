@@ -1,10 +1,15 @@
 #include "MaxQuery.h"
 
-#include "../../db/Database.h"
-#include "../QueryResult.h"
 #include <algorithm>
 #include <future>
 #include <iostream>
+#include <limits>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "../../db/Database.h"
+#include "../QueryResult.h"
 
 constexpr const char *MaxQuery::qname;
 
@@ -13,7 +18,7 @@ std::string MaxQuery::toString() {
 }
 
 QueryResult::Ptr MaxQuery::execute() {
-  using namespace std;
+  using std::literals::string_literals::operator""s;
   Database &db = Database::getInstance();
   try {
     auto &table = db[this->targetTable];
@@ -21,11 +26,11 @@ QueryResult::Ptr MaxQuery::execute() {
     auto result = initCondition(table);
     if (result.second) {
       auto numFields = this->operands.size();
-      vector<future<vector<Table::ValueType>>> futures;
+      std::vector<std::future<std::vector<Table::ValueType>>> futures;
       // will be replaced with parsedArgs.threads later. auto detect now
-      auto numThreads = thread::hardware_concurrency();
+      auto numThreads = std::thread::hardware_concurrency();
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
-      vector<Table::FieldIndex> queryIndex(numFields);
+      std::vector<Table::FieldIndex> queryIndex(numFields);
       for (size_t i = 0; i < numFields; i++) {
         queryIndex[i] = table.getFieldIndex(this->operands[i]);
       }
@@ -33,7 +38,7 @@ QueryResult::Ptr MaxQuery::execute() {
         futures.push_back(
             std::async(std::launch::async, [&queryIndex, &table, i, numFields,
                                             numThreads, chunkSize, this] {
-              vector<Table::ValueType> maxVals(
+              std::vector<Table::ValueType> maxVals(
                   numFields, std::numeric_limits<Table::ValueType>::min());
               auto begin = table.begin() + static_cast<int>(i * chunkSize);
               auto end = (i == numThreads - 1)
@@ -50,7 +55,7 @@ QueryResult::Ptr MaxQuery::execute() {
               return maxVals;
             }));
       }
-      vector<Table::ValueType> maxVals(
+      std::vector<Table::ValueType> maxVals(
           numFields, std::numeric_limits<Table::ValueType>::min());
       for (auto &f : futures) {
         auto maxValsPartial = f.get();
@@ -59,22 +64,22 @@ QueryResult::Ptr MaxQuery::execute() {
         }
       }
       if (maxVals[0] == std::numeric_limits<Table::ValueType>::min()) {
-        return make_unique<NullQueryResult>();
+        return std::make_unique<NullQueryResult>();
       }
-      return make_unique<SuccessMsgResult>(maxVals);
+      return std::make_unique<SuccessMsgResult>(maxVals);
     }
-    return make_unique<SuccessMsgResult>(vector<Table::ValueType>());
+    return std::make_unique<SuccessMsgResult>(std::vector<Table::ValueType>());
   } catch (const TableNameNotFound &e) {
-    return make_unique<ErrorMsgResult>(qname, this->targetTable,
-                                       "No such table."s);
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                            "No such table."s);
   } catch (const IllFormedQueryCondition &e) {
-    return make_unique<ErrorMsgResult>(qname, this->targetTable, e.what());
-  } catch (const invalid_argument &e) {
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable, e.what());
+  } catch (const std::invalid_argument &e) {
     // Cannot convert operand to string
-    return make_unique<ErrorMsgResult>(qname, this->targetTable,
-                                       "Unknown error '?'"_f % e.what());
-  } catch (const exception &e) {
-    return make_unique<ErrorMsgResult>(qname, this->targetTable,
-                                       "Unkonwn error '?'."_f % e.what());
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                            "Unknown error '?'"_f % e.what());
+  } catch (const std::exception &e) {
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                            "Unkonwn error '?'."_f % e.what());
   }
 }

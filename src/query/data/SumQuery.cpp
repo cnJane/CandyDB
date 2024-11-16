@@ -1,9 +1,12 @@
 #include "SumQuery.h"
 
-#include "../../db/Database.h"
-#include "../QueryResult.h"
 #include <algorithm>
 #include <future>
+#include <string>
+#include <vector>
+
+#include "../../db/Database.h"
+#include "../QueryResult.h"
 
 constexpr const char *SumQuery::qname;
 
@@ -12,7 +15,7 @@ std::string SumQuery::toString() {
 }
 
 QueryResult::Ptr SumQuery::execute() {
-  using namespace std;
+  using std::literals::string_literals::operator""s;
   Database &db = Database::getInstance();
   try {
     auto &table = db[this->targetTable];
@@ -20,11 +23,11 @@ QueryResult::Ptr SumQuery::execute() {
     auto result = initCondition(table);
     if (result.second) {
       auto numFields = this->operands.size();
-      vector<future<vector<Table::ValueType>>> futures;
+      std::vector<std::future<std::vector<Table::ValueType>>> futures;
       // will be replaced with parsedArgs.threads later. auto detect now
-      auto numThreads = thread::hardware_concurrency();
+      auto numThreads = std::thread::hardware_concurrency();
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
-      vector<Table::FieldIndex> queryIndex(numFields);
+      std::vector<Table::FieldIndex> queryIndex(numFields);
       for (size_t i = 0; i < numFields; i++) {
         queryIndex[i] = table.getFieldIndex(this->operands[i]);
       }
@@ -32,7 +35,7 @@ QueryResult::Ptr SumQuery::execute() {
         futures.push_back(
             std::async(std::launch::async, [&queryIndex, &table, i, numFields,
                                             numThreads, chunkSize, this] {
-              vector<Table::ValueType> sumVals(numFields, 0);
+              std::vector<Table::ValueType> sumVals(numFields, 0);
               auto begin = table.begin() + static_cast<int>(i * chunkSize);
               auto end = (i == numThreads - 1)
                              ? table.end()
@@ -48,27 +51,27 @@ QueryResult::Ptr SumQuery::execute() {
               return sumVals;
             }));
       }
-      vector<Table::ValueType> sumVals(numFields, 0);
+      std::vector<Table::ValueType> sumVals(numFields, 0);
       for (auto &f : futures) {
         auto maxValsPartial = f.get();
         for (size_t i = 0; i < numFields; i++) {
           sumVals[i] += maxValsPartial[i];
         }
       }
-      return make_unique<SuccessMsgResult>(sumVals);
+      return std::make_unique<SuccessMsgResult>(sumVals);
     }
-    return make_unique<SuccessMsgResult>(vector<Table::ValueType>());
+    return std::make_unique<SuccessMsgResult>(std::vector<Table::ValueType>());
   } catch (const TableNameNotFound &e) {
-    return make_unique<ErrorMsgResult>(qname, this->targetTable,
-                                       "No such table."s);
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                            "No such table."s);
   } catch (const IllFormedQueryCondition &e) {
-    return make_unique<ErrorMsgResult>(qname, this->targetTable, e.what());
-  } catch (const invalid_argument &e) {
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable, e.what());
+  } catch (const std::invalid_argument &e) {
     // Cannot convert operand to string
-    return make_unique<ErrorMsgResult>(qname, this->targetTable,
-                                       "Unknown error '?'"_f % e.what());
-  } catch (const exception &e) {
-    return make_unique<ErrorMsgResult>(qname, this->targetTable,
-                                       "Unkonwn error '?'."_f % e.what());
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                            "Unknown error '?'"_f % e.what());
+  } catch (const std::exception &e) {
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                            "Unkonwn error '?'."_f % e.what());
   }
 }

@@ -1,5 +1,8 @@
 #ifndef PROJECT_MAXQUERY_H
 #define PROJECT_MAXQUERY_H
+
+#include <string>
+
 #include "../Query.h"
 
 class MaxQuery : public ComplexQuery {

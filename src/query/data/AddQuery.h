@@ -1,10 +1,11 @@
 #ifndef ADD_QUERY_H
 #define ADD_QUERY_H
 
-#include "../../db/Table.h"
-#include "../Query.h"
 #include <string>
 #include <vector>
+
+#include "../../db/Table.h"
+#include "../Query.h"
 
 class AddQuery : public ComplexQuery {
   static constexpr const char *qname = "ADD";
