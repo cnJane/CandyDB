@@ -50,7 +50,7 @@ QueryResult::Ptr AddQuery::execute() {
         }
         counts.emplace_back(0);
         threads.emplace_back(&AddQuery::execute_thread, this, it_begin, it_end,
-                             std::ref(counts[i]));
+                             &counts[i]);
       }
 
       for (unsigned int i = 0; i < threadNum; ++i) {
@@ -75,7 +75,7 @@ QueryResult::Ptr AddQuery::execute() {
 }
 
 void AddQuery::execute_thread(Table::Iterator begin, Table::Iterator end,
-                              int &count) {
+                              int *count) {
   auto dest = this->fieldId.back();
   for (auto &it = begin; it != end; ++it) {
     if (this->evalCondition(*it)) {
@@ -85,7 +85,7 @@ void AddQuery::execute_thread(Table::Iterator begin, Table::Iterator end,
         temp += (*it)[*itId];
       }
       (*it)[dest] = temp;
-      count++;
+      (*count)++;
     }
   }
 }

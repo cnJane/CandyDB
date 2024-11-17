@@ -8,8 +8,8 @@
 #include <unordered_map>
 #include <utility>
 
-void QueryManager::processResult(std::future<QueryResult::Ptr> &future) {
-  auto result = future.get();
+void QueryManager::processResult(std::future<QueryResult::Ptr> *future) {
+  auto result = future->get();
   std::cout << ++counter << "\n";
   if (result->success()) {
     if (result->display()) {
@@ -32,7 +32,7 @@ void QueryManager::executeRead(Query::Ptr &&query) {
   auto latestLoad = writeToTable[tableName];
   while (frontQueryID <= latestLoad ||
          backQueryID - frontQueryID + 1 > maxConcurrentQuery) {
-    processResult(resultQueue.front());
+    processResult(&resultQueue.front());
     resultQueue.pop();
     frontQueryID++;
   }
@@ -51,7 +51,7 @@ void QueryManager::executeWrite(Query::Ptr &&query) {
   auto latestToProcess = std::max(latestLoad, latestRead);
   while (frontQueryID <= latestToProcess ||
          backQueryID - frontQueryID + 1 > maxConcurrentQuery) {
-    processResult(resultQueue.front());
+    processResult(&resultQueue.front());
     resultQueue.pop();
     frontQueryID++;
   }
@@ -66,7 +66,7 @@ void QueryManager::executeLoad(Query::Ptr &&query) {
   auto tableName = query->getTargetTable();
   auto frontQueryID = backQueryID + 1 - resultQueue.size();
   while (backQueryID - frontQueryID + 1 > maxConcurrentQuery) {
-    processResult(resultQueue.front());
+    processResult(&resultQueue.front());
     resultQueue.pop();
     frontQueryID++;
   }
@@ -79,7 +79,7 @@ void QueryManager::executeLoad(Query::Ptr &&query) {
 
 void QueryManager::executeQuit() {
   while (!resultQueue.empty()) {
-    processResult(resultQueue.front());
+    processResult(&resultQueue.front());
     resultQueue.pop();
   }
   std::cout.flush();

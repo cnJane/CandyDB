@@ -18,7 +18,7 @@ class QueryManager {
   void executeWrite(Query::Ptr &&query);
   void executeLoad(Query::Ptr &&query);
   void executeQuit();
-  void processResult(std::future<QueryResult::Ptr> &future);
+  void processResult(std::future<QueryResult::Ptr> *future);
 
 public:
   explicit QueryManager(size_t maxConcurrentQuery)
