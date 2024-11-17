@@ -16,7 +16,7 @@ public:
 
   QueryResult::Ptr execute() override;
 
-  void execute_thread(Table::Iterator begin, Table::Iterator end, int &count);
+  void execute_thread(Table::Iterator begin, Table::Iterator end, int *count);
 
   std::string toString() override;
 

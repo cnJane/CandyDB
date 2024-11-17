@@ -37,7 +37,7 @@ QueryResult::Ptr SubQuery::execute() {
 
       std::vector<std::thread> threads;
       std::vector<int> counts;
-      counts.reserve(static_cast<unsigned long>(threadNum));
+      counts.reserve(static_cast<size_t>(threadNum));
 
       for (size_t i = 0; i < threadNum; i++) {
         Table::Iterator it_begin =
@@ -51,7 +51,7 @@ QueryResult::Ptr SubQuery::execute() {
         }
         counts.emplace_back(0);
         threads.emplace_back(&SubQuery::execute_thread, this, it_begin, it_end,
-                             std::ref(counts[i]));
+                             &counts[i]);
       }
 
       for (unsigned int i = 0; i < threadNum; ++i) {
@@ -76,7 +76,7 @@ QueryResult::Ptr SubQuery::execute() {
 }
 
 void SubQuery::execute_thread(Table::Iterator begin, Table::Iterator end,
-                              int &count) {
+                              int *count) {
   auto dest = this->fieldId.back();
   for (auto &it = begin; it != end; ++it) {
     if (this->evalCondition(*it)) {
@@ -86,7 +86,7 @@ void SubQuery::execute_thread(Table::Iterator begin, Table::Iterator end,
         temp -= (*it)[*itId];
       }
       (*it)[dest] = temp;
-      count++;
+      (*count)++;
     }
   }
 }

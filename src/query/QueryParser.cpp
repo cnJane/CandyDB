@@ -14,7 +14,7 @@ Query::Ptr QueryParser::parseQuery(const std::string &queryString) {
   if (t.token.empty())
     throw QueryBuilderMatchFailed("");
   first->clear();
-  return first->tryExtractQuery(t);
+  return first->tryExtractQuery(&t);
 }
 
 void QueryParser::registerQueryBuilder(QueryBuilder::Ptr &&qBuilder) {

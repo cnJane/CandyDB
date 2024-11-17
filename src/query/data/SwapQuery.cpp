@@ -31,7 +31,7 @@ QueryResult::Ptr SwapQuery::execute() {
 
       std::vector<std::thread> threads;
       std::vector<int> counts;
-      counts.reserve(static_cast<unsigned long>(threadNum));
+      counts.reserve(static_cast<size_t>(threadNum));
 
       for (unsigned int i = 0; i < threadNum; i++) {
         Table::Iterator it_begin =
@@ -45,10 +45,10 @@ QueryResult::Ptr SwapQuery::execute() {
         }
         counts.emplace_back(0);
         threads.emplace_back(&SwapQuery::execute_thread, this, it_begin, it_end,
-                             std::ref(counts[i]));
+                             &counts[i]);
       }
 
-      for (unsigned int i = 0; i < threadNum; ++i) {
+      for (size_t i = 0; i < threadNum; ++i) {
         threads[i].join();
         count += counts[i];
       }
@@ -70,11 +70,11 @@ QueryResult::Ptr SwapQuery::execute() {
 }
 
 void SwapQuery::execute_thread(Table::Iterator begin, Table::Iterator end,
-                               int &count) {
+                               int *count) {
   for (auto &it = begin; it != end; ++it) {
     if (this->evalCondition(*it)) {
       std::swap((*it)[this->field1], (*it)[this->field2]);
-      count++;
+      (*count)++;
     }
   }
 }
