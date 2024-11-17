@@ -17,7 +17,8 @@ QueryResult::Ptr CopyTableQuery::execute() {
     db.copyTable(targetTable, this->fileName);
     return std::make_unique<SuccessMsgResult>(qname, targetTable);
   } catch (const TableNameNotFound &e) {
-    return std::make_unique<ErrorMsgResult>(qname, targetTable, "No such table."s);
+    return std::make_unique<ErrorMsgResult>(qname, targetTable,
+                                            "No such table."s);
   } catch (const std::exception &e) {
     return std::make_unique<ErrorMsgResult>(qname, e.what());
   }

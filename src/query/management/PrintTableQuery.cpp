@@ -5,8 +5,8 @@
 #include "PrintTableQuery.h"
 
 #include <iostream>
-#include <string>
 #include <memory>
+#include <string>
 
 #include "../../db/Database.h"
 

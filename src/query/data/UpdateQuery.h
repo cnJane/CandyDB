@@ -31,7 +31,7 @@ public:
               std::vector<QueryCondition> condition)
       : ComplexQuery(std::move(targetTable), std::move(operands),
                      std::move(condition)),
-        fieldValue(), fieldId(), keyValue() {}
+        fieldValue(), fieldId() {}
 };
 
 #endif // PROJECT_UPDATEQUERY_H
