@@ -1,6 +1,8 @@
 #ifndef PROJECT_DUPLICATEQUERY_H
 #define PROJECT_DUPLICATEQUERY_H
 
+#include <string>
+
 #include "../Query.h"
 
 class DuplicateQuery : public ComplexQuery {

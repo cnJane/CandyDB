@@ -4,9 +4,9 @@
 
 #include "ListTableQuery.h"
 
-#include "../../db/Database.h"
+#include <memory>
 
-constexpr const char *ListTableQuery::qname;
+#include "../../db/Database.h"
 
 QueryResult::Ptr ListTableQuery::execute() {
   Database &db = Database::getInstance();

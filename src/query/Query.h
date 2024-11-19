@@ -5,14 +5,17 @@
 #ifndef PROJECT_QUERY_H
 #define PROJECT_QUERY_H
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "../db/Table.h"
 #include "QueryResult.h"
 
-enum class QueryType { READ, WRITE, LOAD, NOP, QUIT };
+enum class QueryType : std::uint8_t { READ, WRITE, LOAD, NOP, QUIT };
 
 struct QueryCondition {
   std::string field;
@@ -29,7 +32,6 @@ protected:
   int id = -1;
 
 public:
-
   Query() = default;
 
   explicit Query(std::string targetTable)
@@ -41,13 +43,9 @@ public:
 
   virtual std::string toString() = 0;
 
-  virtual QueryType getQueryType() const { 
-    return QueryType::NOP; 
-  }
+  virtual QueryType getQueryType() const { return QueryType::NOP; }
 
-  const std::string& getTargetTable() const {
-    return targetTable;
-  }
+  const std::string &getTargetTable() const { return targetTable; }
 
   virtual ~Query() = default;
 };
@@ -92,16 +90,16 @@ public:
    */
   bool evalCondition(const Table::Object &object);
 
-  /**
-   * This function seems have small effect and causes somme bugs
-   * so it is not used actually
-   * @param table
-   * @param function
-   * @return
-   */
-  bool testKeyCondition(
-      Table &table,
-      const std::function<void(bool, Table::Object::Ptr &&)> &function);
+  // /**
+  //  * This function seems have small effect and causes somme bugs
+  //  * so it is not used actually
+  //  * @param table
+  //  * @param function
+  //  * @return
+  //  */
+  // bool testKeyCondition(
+  //     Table &table,
+  //     const std::function<void(bool, Table::Object::Ptr &&)> &function);
 
   ComplexQuery(std::string targetTable, std::vector<std::string> operands,
                std::vector<QueryCondition> condition)

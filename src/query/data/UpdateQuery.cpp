@@ -1,21 +1,21 @@
-//
-// Created by liu on 18-10-25.
-//
-
 #include "UpdateQuery.h"
+
+#include <atomic>
 #include <future>
+#include <memory>
+#include <string>
+#include <vector>
+
 #include "../../db/Database.h"
 
-constexpr const char *UpdateQuery::qname;
-
 QueryResult::Ptr UpdateQuery::execute() {
-  using namespace std;
+  using std::literals::string_literals::operator""s;
   if (this->operands.size() != 2)
-    return make_unique<ErrorMsgResult>(
+    return std::make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
   Database &db = Database::getInstance();
-  atomic<Table::SizeType> counter = 0;
+  std::atomic<Table::SizeType> counter = 0;
   try {
     auto &table = db[this->targetTable];
     if (this->operands[0] == "KEY") {
@@ -38,43 +38,47 @@ QueryResult::Ptr UpdateQuery::execute() {
           ++counter;
         }
       } else {
-        vector<future<void>> futures;
-        auto numThreads = thread::hardware_concurrency();
+        std::vector<std::future<void>> futures;
+        auto numThreads = std::thread::hardware_concurrency();
         auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
         for (unsigned int i = 0; i < numThreads; i++) {
-          futures.push_back(std::async(std::launch::async, [&table, i, numThreads, chunkSize, this, &counter] {
-            auto begin = table.begin() + static_cast<int>(i * chunkSize);
-            auto end = (i == numThreads - 1) ? table.end() : begin + static_cast<int>(chunkSize);
-            for (auto it = begin; it != end; ++it) {
-              if (this->evalCondition(*it)) {
-                if (this->keyValue.empty()) {
-                  (*it)[this->fieldId] = this->fieldValue;
-                } else {
-                  it->setKey(this->keyValue);
+          futures.push_back(
+              std::async(std::launch::async, [&table, i, numThreads, chunkSize,
+                                              this, &counter] {
+                auto begin = table.begin() + static_cast<int>(i * chunkSize);
+                auto end = (i == numThreads - 1)
+                               ? table.end()
+                               : begin + static_cast<int>(chunkSize);
+                for (auto it = begin; it != end; ++it) {
+                  if (this->evalCondition(*it)) {
+                    if (this->keyValue.empty()) {
+                      (*it)[this->fieldId] = this->fieldValue;
+                    } else {
+                      it->setKey(this->keyValue);
+                    }
+                    ++counter;
+                  }
                 }
-                ++counter;
-              }
-            }
-          }));
+              }));
         }
         for (auto &f : futures) {
           f.get();
         }
       }
     }
-    return make_unique<RecordCountResult>(counter);
+    return std::make_unique<RecordCountResult>(counter);
   } catch (const TableNameNotFound &e) {
-    return make_unique<ErrorMsgResult>(qname, this->targetTable,
-                                       "No such table."s);
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                            "No such table."s);
   } catch (const IllFormedQueryCondition &e) {
-    return make_unique<ErrorMsgResult>(qname, this->targetTable, e.what());
-  } catch (const invalid_argument &e) {
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable, e.what());
+  } catch (const std::invalid_argument &e) {
     // Cannot convert operand to string
-    return make_unique<ErrorMsgResult>(qname, this->targetTable,
-                                       "Unknown error '?'"_f % e.what());
-  } catch (const exception &e) {
-    return make_unique<ErrorMsgResult>(qname, this->targetTable,
-                                       "Unkonwn error '?'."_f % e.what());
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                            "Unknown error '?'"_f % e.what());
+  } catch (const std::exception &e) {
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                            "Unkonwn error '?'."_f % e.what());
   }
 }
 

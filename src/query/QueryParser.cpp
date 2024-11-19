@@ -1,9 +1,9 @@
 #include "QueryParser.h"
 
-#include <sstream>
-
 #include "Query.h"
 #include "QueryBuilders.h"
+#include <sstream>
+#include <utility>
 
 QueryParser::QueryParser() : first(nullptr), last(nullptr) {}
 
@@ -14,7 +14,7 @@ Query::Ptr QueryParser::parseQuery(const std::string &queryString) {
   if (t.token.empty())
     throw QueryBuilderMatchFailed("");
   first->clear();
-  return first->tryExtractQuery(t);
+  return first->tryExtractQuery(&t);
 }
 
 void QueryParser::registerQueryBuilder(QueryBuilder::Ptr &&qBuilder) {

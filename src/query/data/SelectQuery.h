@@ -5,6 +5,8 @@
 #ifndef PROJECT_SELECTQUERY_H
 #define PROJECT_SELECTQUERY_H
 
+#include <string>
+
 #include "../Query.h"
 
 class SelectQuery : public ComplexQuery {

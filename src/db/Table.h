@@ -63,9 +63,7 @@ private:
 
     Datum &operator=(const Datum &) = default;
 
-    explicit Datum(const SizeType &size) {
-      datum = std::vector<ValueType>(size, ValueType());
-    }
+    explicit Datum(const SizeType &size) : datum(size, ValueType()) {}
 
     template <class ValueTypeContainer>
     explicit Datum(const KeyType &key, const ValueTypeContainer &datum) {
@@ -326,11 +324,13 @@ public:
    */
   Object::Ptr operator[](const KeyType &key);
 
+  ConstObject::Ptr operator[](const KeyType &key) const;
+
   /**
    * Set the name of the table
    * @param name
    */
-  void setName(std::string name) { this->tableName = std::move(name); }
+  void setName(const std::string &name) { this->tableName = name; }
 
   /**
    * Get the name of the table
@@ -399,7 +399,7 @@ public:
    */
   friend std::ostream &operator<<(std::ostream &os, const Table &table);
 
-  inline Iterator DeleteRow(Iterator it) {
+  Iterator DeleteRow(Iterator it) {
     auto keyMapIt = keyMap.find(it->key());
     if (keyMapIt != keyMap.end()) {
       keyMap.erase(keyMapIt);
@@ -414,11 +414,11 @@ template <class FieldIDContainer>
 Table::Table(const std::string &name, const FieldIDContainer &fields)
     : fields(fields.cbegin(), fields.cend()), tableName(name) {
   SizeType i = 0;
-  for (const auto &field : fields) {
-    if (field == "KEY")
+  for (const auto &the_field : fields) { // avoid shadowing
+    if (the_field == "KEY")
       throw MultipleKey("Error creating table \"" + name +
                         "\": Multiple KEY field.");
-    fieldMap.emplace(field, i++);
+    fieldMap.emplace(the_field, i++);
   }
 }
 

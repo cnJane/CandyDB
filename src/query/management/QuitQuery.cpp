@@ -4,9 +4,10 @@
 
 #include "QuitQuery.h"
 
-#include "../../db/Database.h"
+#include <memory>
+#include <string>
 
-constexpr const char *QuitQuery::qname;
+#include "../../db/Database.h"
 
 std::string QuitQuery::toString() { return "QUERY = Quit"; }
 
