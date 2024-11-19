@@ -17,52 +17,78 @@
 #include "../../db/Database.h"
 
 std::vector<std::pair<Table::KeyType, std::string>> mergeSort(
-    std::vector<std::vector<std::pair<Table::KeyType, std::string>>>& sortedResults, unsigned int numThreads) {
-    using PairType = std::pair<Table::KeyType, std::string>;
+    std::vector<std::pair<Table::KeyType, std::string>>* data, unsigned int numThreads) {
+    // 数据量小于线程数时，直接单线程排序
+    if (data->size() <= numThreads) {
+        std::sort(data->begin(), data->end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        return *data;
+    }
 
-    // 每次归并一半的序列，直到合并成一个
-    while (sortedResults.size() > 1) {
-        std::vector<std::future<std::vector<PairType>>> mergeFutures;
-        std::vector<std::vector<PairType>> nextLevelResults;
+    // 划分数据块
+    size_t chunkSize = data->size() / numThreads;
+    std::vector<std::future<void>> futures;
+    std::vector<std::vector<std::pair<Table::KeyType, std::string>>> sortedChunks(numThreads);
 
-        // 为当前层归并任务创建线程
-        for (size_t i = 0; i < sortedResults.size(); i += 2) {
-            if (i + 1 < sortedResults.size()) {
-                mergeFutures.push_back(std::async(std::launch::async, [&sortedResults, i] {
-                    std::vector<PairType> mergedResult;
-                    auto& left = sortedResults[i];
-                    auto& right = sortedResults[i + 1];
+    // 并行对每个数据块排序
+    for (unsigned int i = 0; i < numThreads; ++i) {
+        futures.push_back(std::async(std::launch::async, [data, &sortedChunks, chunkSize, i, numThreads]() {
+            size_t start = i * chunkSize;
+            size_t end = (i == numThreads - 1) ? data->size() : start + chunkSize;
 
-                    // 两路归并
+            sortedChunks[i] = std::vector<std::pair<Table::KeyType, std::string>>(data->begin() + (long) start, data->begin() + (long) end);
+            std::sort(sortedChunks[i].begin(), sortedChunks[i].end(),
+                      [](const auto& a, const auto& b) { return a.first < b.first; });
+        }));
+    }
+
+    // 等待所有线程完成
+    for (auto& f : futures) {
+        f.get();
+    }
+
+    // 并行归并
+    while (sortedChunks.size() > 1) {
+        std::vector<std::future<std::vector<std::pair<Table::KeyType, std::string>>>> mergeFutures;
+        std::vector<std::vector<std::pair<Table::KeyType, std::string>>> nextLevelChunks;
+
+        for (size_t i = 0; i < sortedChunks.size(); i += 2) {
+            if (i + 1 < sortedChunks.size()) {
+                mergeFutures.push_back(std::async(std::launch::async, [&sortedChunks, i]() {
+                    auto& left = sortedChunks[i];
+                    auto& right = sortedChunks[i + 1];
+
+                    std::vector<std::pair<Table::KeyType, std::string>> mergedResult;
                     auto it1 = left.begin();
                     auto it2 = right.begin();
+
+                    // 两路归并
                     while (it1 != left.end() && it2 != right.end()) {
                         if (it1->first <= it2->first) {
-                            mergedResult.push_back(*it1++);
+                            mergedResult.push_back(std::move(*it1++));
                         } else {
-                            mergedResult.push_back(*it2++);
+                            mergedResult.push_back(std::move(*it2++));
                         }
                     }
-                    mergedResult.insert(mergedResult.end(), it1, left.end());
-                    mergedResult.insert(mergedResult.end(), it2, right.end());
+                    mergedResult.insert(mergedResult.end(), std::make_move_iterator(it1), std::make_move_iterator(left.end()));
+                    mergedResult.insert(mergedResult.end(), std::make_move_iterator(it2), std::make_move_iterator(right.end()));
+
                     return mergedResult;
                 }));
             } else {
                 // 单独的结果直接进入下一层
-                nextLevelResults.push_back(std::move(sortedResults[i]));
+                nextLevelChunks.push_back(std::move(sortedChunks[i]));
             }
         }
 
-        // 收集归并结果
+        // 收集合并结果
         for (auto& future : mergeFutures) {
-            nextLevelResults.push_back(future.get());
+            nextLevelChunks.push_back(future.get());
         }
 
-        // 更新当前层的结果
-        sortedResults = std::move(nextLevelResults);
+        sortedChunks = std::move(nextLevelChunks);
     }
 
-    return sortedResults.front();
+    return std::move(sortedChunks.front());
 }
 
 QueryResult::Ptr SelectQuery::execute() {
@@ -80,8 +106,6 @@ QueryResult::Ptr SelectQuery::execute() {
     if (initResult.second){
       auto numFields = this->operands.size();
 
-      std::vector<std::future<std::vector<std::pair<Table::KeyType,std::string>>>> futures;
-
       // will be replaced with parsedArgs.threads later. auto detect now
       auto numThreads = std::thread::hardware_concurrency();
       //unsigned int numThreads = 1;
@@ -93,46 +117,51 @@ QueryResult::Ptr SelectQuery::execute() {
         // Key must be included, but no need to be in index
         queryIndex[i] = table.getFieldIndex(this->operands[i + 1]);
       }
-
+      
+      std::vector<std::vector<std::pair<Table::KeyType, std::string>>> partialResults(numThreads);
+      std::vector<std::future<void>> futures;
       for (unsigned int i = 0; i < numThreads; i++) {
-        futures.push_back(std::async(std::launch::async, [&queryIndex, &table, i, numFields, 
-                                                          numThreads, chunkSize, this] {
-          std::vector<std::pair<Table::KeyType,std::string>> selectedRows; // May have problem about int
-          auto begin = table.begin() + static_cast<int>(i * chunkSize);
-          auto end = (i == numThreads - 1) ? table.end() : begin + static_cast<int>(chunkSize);
+          futures.push_back(std::async(std::launch::async, [&queryIndex, &table, i, numFields,
+                                                            numThreads, chunkSize, this, &partialResults]() {
+              auto begin = table.begin() + static_cast<int>(i * chunkSize);
+              auto end = (i == numThreads - 1) ? table.end() : begin + static_cast<int>(chunkSize);
 
-          for (auto it = begin; it != end; it++) {
-            const auto &row = *it;
-            if (this->evalCondition(row)) {
-              std::string selectedFields = "";
-              for (size_t j = 0; j < numFields - 1; j++) {
-                selectedFields += " " + std::to_string(row[queryIndex[j]]);
-                //selectedFields.push_back(row[queryIndex[j]]);
+              // 筛选并排序局部结果，直接写入 partialResults
+              for (auto it = begin; it != end; it++) {
+                  const auto& row = *it;
+                  if (this->evalCondition(row)) {
+                      std::string selectedFields;
+                      for (size_t j = 0; j < numFields - 1; j++) {
+                          selectedFields += " " + std::to_string(row[queryIndex[j]]);
+                      }
+                      partialResults[i].emplace_back(it->key(), std::move(selectedFields));
+                  }
               }
-              selectedRows.push_back({it->key(),selectedFields});
-            }
-          }
-          std::sort(selectedRows.begin(), selectedRows.end(), 
-                [](const auto &a, const auto &b){
-                    return a.first <= b.first;
-                });
-          return selectedRows;
-        }));
+
+              // 局部排序
+              std::sort(partialResults[i].begin(), partialResults[i].end(),
+                        [](const auto& a, const auto& b) { return a.first < b.first; });
+          }));
       }
 
-      std::vector<std::vector<std::pair<Table::KeyType, std::string>>> partialResults;
+      //std::vector<std::vector<std::pair<Table::KeyType, std::string>>> partialResults;
       // std::vector<std::pair<Table::KeyType,std::vector<Table::ValueType>>> selectedRowsPartial;
       for (auto& f : futures) {
+        f.get();
         //auto selectedRowsPartial = f.get();
-        partialResults.push_back(f.get());
+        //partialResults.push_back(f.get());
         //result.insert(result.end(), selectedRowsPartial.begin(), selectedRowsPartial.end());
         // for (size_t i = 0; i < selectedRowsPartial.size(); i++) {
         //   result[selectedRowsPartial[i].first] = std::move(selectedRowsPartial[i].second);
         // }
       }
 
-      auto result = mergeSort(partialResults, numThreads);
-
+      std::vector<std::pair<Table::KeyType, std::string>> result;
+      for (auto& partial : partialResults) {
+          result.insert(result.end(), std::make_move_iterator(partial.begin()), std::make_move_iterator(partial.end()));
+      }
+      
+      result = mergeSort(&result, numThreads);
       // std::sort(result.begin(), result.end(), 
       //           [](const auto &a, const auto &b){
       //               return a.first <= b.first;
