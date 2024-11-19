@@ -9,14 +9,11 @@
 
 class SubQuery : public ComplexQuery {
   static constexpr const char *qname = "SUB";
-  std::vector<Table::FieldIndex> fieldId;
 
 public:
   using ComplexQuery::ComplexQuery;
 
   QueryResult::Ptr execute() override;
-
-  void execute_thread(Table::Iterator begin, Table::Iterator end, int *count);
 
   std::string toString() override;
 
