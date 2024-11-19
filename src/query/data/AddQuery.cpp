@@ -2,7 +2,7 @@
 
 #include <memory>
 #include <string>
-#include <thread>
+#include <future>
 #include <vector>
 
 #include "../../db/Database.h"
