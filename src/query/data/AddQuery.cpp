@@ -16,17 +16,9 @@ QueryResult::Ptr AddQuery::execute() {
                                                 operands.size());
   Database &db = Database::getInstance();
   try {
-    auto &table = db[this->targetTable];
-    for (const auto &operand : this->operands) {
-      if (operand == "KEY") {
-        return std::make_unique<ErrorMsgResult>(
-            qname, this->targetTable.c_str(), "Cannot add KEY.");
-      } else {
-        this->fieldId.emplace_back(table.getFieldIndex(operand));
-      }
-    }
+    Table &table = db[this->targetTable];
     auto result = initCondition(table);
-    int count = 0;
+    int counts = 0;
     if (result.second) {
       unsigned int threadNum = std::thread::hardware_concurrency();
       if (threadNum > static_cast<unsigned int>(table.size()))
@@ -34,31 +26,50 @@ QueryResult::Ptr AddQuery::execute() {
       auto threadSize = table.size() / threadNum;
       threadSize += (table.size() % threadNum != 0);
 
-      std::vector<std::thread> threads;
-      std::vector<int> counts;
-      counts.reserve(static_cast<size_t>(threadNum));
+      std::vector<std::future<int>> futures;
 
-      for (unsigned int i = 0; i < threadNum; i++) {
-        Table::Iterator it_begin =
-            table.begin() +
-            (static_cast<int>(threadSize) * static_cast<int>(i));
-        Table::Iterator it_end;
-        if ((it_begin + static_cast<int>(threadSize)) > table.end()) {
-          it_end = table.end();
-        } else {
-          it_end = it_begin + static_cast<int>(threadSize);
-        }
-        counts.emplace_back(0);
-        threads.emplace_back(&AddQuery::execute_thread, this, it_begin, it_end,
-                             &counts[i]);
+      auto numFields = this->operands.size();
+      std::vector<Table::FieldIndex> fieldId(numFields);
+      for (size_t i = 0; i < numFields; i++) {
+        fieldId[i] = table.getFieldIndex(this->operands[i]);
       }
-
-      for (unsigned int i = 0; i < threadNum; ++i) {
-        threads[i].join();
-        count += counts[i];
+      
+      for (unsigned int i = 0; i < threadNum; i++) {
+        futures.push_back(
+            std::async(std::launch::async, [&table, i, threadSize, 
+                                            &fieldId, this] 
+            {
+                Table::Iterator it_begin =
+                    table.begin() +
+                    (static_cast<int>(threadSize) * static_cast<int>(i));
+                Table::Iterator it_end;
+                if ((it_begin + static_cast<int>(threadSize)) > table.end()) {
+                    it_end = table.end();
+                } else {
+                    it_end = it_begin + static_cast<int>(threadSize);
+                }
+                int count = 0;
+                auto dest = fieldId.back();
+                for (auto &it = it_begin; it != it_end; ++it) {
+                  if (this->evalCondition(*it)) {
+                    auto itId = fieldId.begin();
+                    auto temp = (*it)[*itId];
+                    for (++itId; itId != fieldId.end() - 1; ++itId) {
+                      temp += (*it)[*itId];
+                    }
+                    (*it)[dest] = temp;
+                    count++;
+                  }
+                }
+                return count;
+            })
+        );
+      }
+      for (auto &f: futures) {
+        counts += f.get();
       }
     }
-    return std::make_unique<RecordCountResult>(count);
+    return std::make_unique<RecordCountResult>(counts);
   } catch (const TableNameNotFound &e) {
     return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
                                             "No such table."s);
@@ -71,22 +82,6 @@ QueryResult::Ptr AddQuery::execute() {
   } catch (const std::exception &e) {
     return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
                                             "Unkonwn error '?'."_f % e.what());
-  }
-}
-
-void AddQuery::execute_thread(Table::Iterator begin, Table::Iterator end,
-                              int *count) {
-  auto dest = this->fieldId.back();
-  for (auto &it = begin; it != end; ++it) {
-    if (this->evalCondition(*it)) {
-      auto itId = this->fieldId.begin();
-      auto temp = (*it)[*itId];
-      for (++itId; itId != this->fieldId.end() - 1; ++itId) {
-        temp += (*it)[*itId];
-      }
-      (*it)[dest] = temp;
-      (*count)++;
-    }
   }
 }
 
