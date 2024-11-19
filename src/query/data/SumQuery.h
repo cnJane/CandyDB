@@ -1,6 +1,8 @@
 #ifndef PROJECT_SUMQUERY_H
 #define PROJECT_SUMQUERY_H
 
+#include <string>
+
 #include "../Query.h"
 
 class SumQuery : public ComplexQuery {
@@ -12,6 +14,8 @@ public:
   QueryResult::Ptr execute() override;
 
   std::string toString() override;
+
+  QueryType getQueryType() const override { return QueryType::READ; }
 };
 
 #endif // PROJECT_SUMQUERY_H

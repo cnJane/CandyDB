@@ -11,6 +11,8 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+#include <future>
+#include <cstring>
 
 #include "../utils/formatter.h"
 #include "../utils/uexception.h"
@@ -59,9 +61,9 @@ private:
 
     Datum(const Datum &) = default;
 
-    explicit Datum(const SizeType &size) {
-      datum = std::vector<ValueType>(size, ValueType());
-    }
+    Datum &operator=(const Datum &) = default;
+
+    explicit Datum(const SizeType &size) : datum(size, ValueType()) {}
 
     template <class ValueTypeContainer>
     explicit Datum(const KeyType &key, const ValueTypeContainer &datum) {
@@ -273,6 +275,34 @@ public:
         keyMap(origin.keyMap), tableName(std::move(name)) {}
 
   /**
+   * Copy constructor from another table with multi-thread
+   * @param name: the table name (must be unique in the database)
+   * @param origin: the original table copied from
+   */
+  Table(std::string name, const Table &origin, const unsigned int numThreads)
+      : fields(origin.fields), fieldMap(origin.fieldMap),
+        keyMap(origin.keyMap), tableName(std::move(name)) {
+        size_t totalRows = origin.data.size();
+        size_t rowsPerThread = totalRows / (size_t) numThreads;
+
+        data.resize(totalRows);
+        std::vector<std::future<void>> futures;
+
+        for (size_t i = 0; i < (size_t) numThreads; ++i) {
+            size_t start = i * rowsPerThread;
+            size_t end = (i == (size_t) numThreads - 1) ? totalRows : (i + 1) * rowsPerThread;
+            futures.push_back(std::async(std::launch::async, [this, &origin, start, end]() {
+              std::memcpy(&data[start], &origin.data[start], (end - start) * sizeof(Datum));
+            }));
+        }
+ 
+        for (auto &t : futures) {
+            t.get();
+        }
+  }
+
+
+  /**
    * Find the index of a field in the fieldMap
    * @param field
    * @return fieldIndex
@@ -294,11 +324,13 @@ public:
    */
   Object::Ptr operator[](const KeyType &key);
 
+  ConstObject::Ptr operator[](const KeyType &key) const;
+
   /**
    * Set the name of the table
    * @param name
    */
-  void setName(std::string name) { this->tableName = std::move(name); }
+  void setName(const std::string &name) { this->tableName = name; }
 
   /**
    * Get the name of the table
@@ -366,6 +398,14 @@ public:
    * @return the origin ostream
    */
   friend std::ostream &operator<<(std::ostream &os, const Table &table);
+
+  Iterator DeleteRow(Iterator it) {
+    auto keyMapIt = keyMap.find(it->key());
+    if (keyMapIt != keyMap.end()) {
+      keyMap.erase(keyMapIt);
+    }
+    return Iterator(data.erase(it->it), it->table);
+  }
 };
 
 std::ostream &operator<<(std::ostream &os, const Table &table);
@@ -374,11 +414,11 @@ template <class FieldIDContainer>
 Table::Table(const std::string &name, const FieldIDContainer &fields)
     : fields(fields.cbegin(), fields.cend()), tableName(name) {
   SizeType i = 0;
-  for (const auto &field : fields) {
-    if (field == "KEY")
+  for (const auto &the_field : fields) { // avoid shadowing
+    if (the_field == "KEY")
       throw MultipleKey("Error creating table \"" + name +
                         "\": Multiple KEY field.");
-    fieldMap.emplace(field, i++);
+    fieldMap.emplace(the_field, i++);
   }
 }
 

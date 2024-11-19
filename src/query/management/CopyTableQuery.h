@@ -5,6 +5,9 @@
 #ifndef PROJECT_COPYTABLEQUERY_H
 #define PROJECT_COPYTABLEQUERY_H
 
+#include <string>
+#include <utility>
+
 #include "../Query.h"
 
 class CopyTableQuery : public Query {
@@ -18,6 +21,8 @@ public:
   QueryResult::Ptr execute() override;
 
   std::string toString() override;
+
+  QueryType getQueryType() const override { return QueryType::LOAD; }
 };
 
 #endif // PROJECT_COPYTABLEQUERY_H

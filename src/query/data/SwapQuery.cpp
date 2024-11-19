@@ -1,0 +1,84 @@
+#include "SwapQuery.h"
+
+#include <memory>
+#include <string>
+#include <future>
+#include <utility>
+#include <vector>
+
+#include "../../db/Database.h"
+#include "../../db/Table.h"
+#include <iostream>
+
+QueryResult::Ptr SwapQuery::execute() {
+  using std::literals::string_literals::operator""s;
+  if (this->operands.size() != 2)
+    return std::make_unique<ErrorMsgResult>(
+        qname, this->targetTable.c_str(),
+        "Invalid number of operands (? operands)."_f % operands.size());
+  Database &db = Database::getInstance();
+  try {
+    Table &table = db[this->targetTable];
+    auto result = initCondition(table);
+    int counts = 0;
+    if (result.second) {
+      unsigned int threadNum = std::thread::hardware_concurrency();
+      if (threadNum > static_cast<unsigned int>(table.size()))
+        threadNum = static_cast<unsigned int>(table.size());
+      auto threadSize = table.size() / threadNum;
+      threadSize += (table.size() % threadNum != 0);
+
+      std::vector<std::future<int>> futures;
+
+      const Table::FieldIndex field1 = table.getFieldIndex(this->operands[0]);
+      const Table::FieldIndex field2 = table.getFieldIndex(this->operands[1]);
+
+      for (unsigned int i = 0; i < threadNum; i++) {
+        if (threadSize * i > table.size()) break;
+        futures.push_back(
+            std::async(std::launch::async, [&table, i, threadSize, 
+                                            field1, field2, this] 
+            {
+                Table::Iterator it_begin =
+                    table.begin() +
+                    (static_cast<int>(threadSize) * static_cast<int>(i));
+                Table::Iterator it_end;
+                if ((it_begin + static_cast<int>(threadSize)) > table.end()) {
+                    it_end = table.end();
+                } else {
+                    it_end = it_begin + static_cast<int>(threadSize);
+                }
+                int count = 0;
+                for (auto &it = it_begin; it != it_end; ++it) {
+                    if (this->evalCondition(*it)) {
+                        std::swap((*it)[field1], (*it)[field2]);
+                        count++;
+                    }
+                }
+                return count;
+            })
+        );
+      }
+      for (auto &f: futures) {
+        counts += f.get();
+      }
+    }
+    return std::make_unique<RecordCountResult>(counts);
+  } catch (const TableNameNotFound &e) {
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                            "No such table."s);
+  } catch (const IllFormedQueryCondition &e) {
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable, e.what());
+  } catch (const std::invalid_argument &e) {
+    // Cannot convert operand to string
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                            "Unknown error '?'"_f % e.what());
+  } catch (const std::exception &e) {
+    return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
+                                            "Unkonwn error '?'."_f % e.what());
+  }
+}
+
+std::string SwapQuery::toString() {
+  return "QUERY = SWAP \"" + this->targetTable + "\"";
+}

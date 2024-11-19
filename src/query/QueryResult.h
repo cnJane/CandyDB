@@ -8,6 +8,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "../utils/formatter.h"
@@ -75,13 +76,13 @@ class SuccessMsgResult : public SucceededQueryResult {
   std::string msg;
 
 public:
-  bool display() override { return false; }
+  bool display() override { return true; }
 
   explicit SuccessMsgResult(const int number) {
-    this->msg = R"(ANSWER = "?".)"_f % number;
+    this->msg = R"(ANSWER = ?)"_f % number;
   }
 
-  explicit SuccessMsgResult(std::vector<int> results) {
+  explicit SuccessMsgResult(const std::vector<int> &results) {
     std::stringstream ss;
     ss << "ANSWER = ( ";
     for (auto result : results) {
@@ -130,8 +131,8 @@ class SelectResult : public SucceededQueryResult {
 public:
   bool display() override { return true; }
 
-  explicit SelectResult(std::vector<std::string> outputData)
-      : input(outputData) {}
+  explicit SelectResult(std::vector<std::string> &&outputData)
+      : input(std::move(outputData)) {}
 
 protected:
   std::ostream &output(std::ostream &os) const override {

@@ -5,6 +5,8 @@
 #ifndef PROJECT_TRUNCATETABLEQUERY_H
 #define PROJECT_TRUNCATETABLEQUERY_H
 
+#include <string>
+
 #include "../Query.h"
 
 class TruncateTableQuery : public Query {
@@ -16,6 +18,8 @@ public:
   QueryResult::Ptr execute() override;
 
   std::string toString() override;
+
+  QueryType getQueryType() const override { return QueryType::WRITE; }
 };
 
 #endif // PROJECT_TRUNCATETABLEQUERY_H

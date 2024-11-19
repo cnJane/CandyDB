@@ -5,6 +5,8 @@
 #ifndef PROJECT_LISTTABLEQUERY_H
 #define PROJECT_LISTTABLEQUERY_H
 
+#include <string>
+
 #include "../Query.h"
 
 class ListTableQuery : public Query {
@@ -14,6 +16,8 @@ public:
   QueryResult::Ptr execute() override;
 
   std::string toString() override;
+
+  QueryType getQueryType() const override { return QueryType::READ; }
 };
 
 #endif // PROJECT_LISTTABLEQUERY_H

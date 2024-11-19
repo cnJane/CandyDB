@@ -5,21 +5,25 @@
 #include "CopyTableQuery.h"
 
 #include <fstream>
+#include <memory>
+#include <string>
 
 #include "../../db/Database.h"
 
-constexpr const char *CopyTableQuery::qname;
-
 QueryResult::Ptr CopyTableQuery::execute() {
-  using namespace std;
+  using std::literals::string_literals::operator""s;
   Database &db = Database::getInstance();
   try {
+    // will be replaced with parsedArgs.threads later. auto detect now
+    // auto numThreads = thread::hardware_concurrency();
+    // db.copyTableMulti(targetTable, this->fileName, numThreads);
     db.copyTable(targetTable, this->fileName);
-    return make_unique<SuccessMsgResult>(qname, targetTable);
+    return std::make_unique<SuccessMsgResult>(qname, targetTable);
   } catch (const TableNameNotFound &e) {
-    return make_unique<ErrorMsgResult>(qname, targetTable, "No such table."s);
-  } catch (const exception &e) {
-    return make_unique<ErrorMsgResult>(qname, e.what());
+    return std::make_unique<ErrorMsgResult>(qname, targetTable,
+                                            "No such table."s);
+  } catch (const std::exception &e) {
+    return std::make_unique<ErrorMsgResult>(qname, e.what());
   }
 }
 

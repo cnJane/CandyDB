@@ -8,6 +8,9 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "Table.h"
 
@@ -117,7 +120,7 @@ Table &Database::loadTableFromStream(std::istream &is,
                       : "Invalid table format: ";
 
   std::string tableName;
-  Table::SizeType fieldCount;
+  Table::SizeType fieldCount = 0;
   std::deque<Table::KeyType> fields;
 
   std::string line;
@@ -172,7 +175,7 @@ Table &Database::loadTableFromStream(std::istream &is,
     std::vector<Table::ValueType> tuple;
     tuple.reserve(fieldCount - 1);
     for (Table::SizeType i = 1; i < fieldCount; ++i) {
-      Table::ValueType value;
+      Table::ValueType value = 0;
       if (!(sstream >> value))
         throw LoadFromStreamException(errString + "Invalid row on LINE " +
                                       std::to_string(lineCount));
@@ -193,6 +196,18 @@ Table &Database::copyTable(const std::string &tableNameOld,
   const Table &tableOld = db[tableNameOld];
 
   auto tableNew = std::make_unique<Table>(tableNameNew, tableOld);
+  return db.registerTable(std::move(tableNew));
+}
+
+Table &Database::copyTableMulti(const std::string &tableNameOld,
+                  const std::string &tableNameNew, const unsigned int numThreads){
+  auto &db = Database::getInstance();
+
+  // throw error if new tableName duplicates
+  db.testDuplicate(tableNameNew);
+  const Table &tableOld = db[tableNameOld];
+
+  auto tableNew = std::make_unique<Table>(tableNameNew, tableOld, numThreads);
   return db.registerTable(std::move(tableNew));
 }
 

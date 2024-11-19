@@ -10,9 +10,6 @@
 
 #include "Database.h"
 
-constexpr const Table::ValueType Table::ValueTypeMax;
-constexpr const Table::ValueType Table::ValueTypeMin;
-
 Table::FieldIndex
 Table::getFieldIndex(const Table::FieldNameType &field) const {
   try {
@@ -33,6 +30,19 @@ void Table::insertByIndex(const KeyType &key, std::vector<ValueType> &&data) {
 }
 
 Table::Object::Ptr Table::operator[](const Table::KeyType &key) {
+  auto it = keyMap.find(key);
+  if (it == keyMap.end()) {
+    // not found
+    return nullptr;
+  } else {
+    return createProxy(
+        data.begin() +
+            static_cast<std::vector<Table::Datum>::difference_type>(it->second),
+        this);
+  }
+}
+
+Table::ConstObject::Ptr Table::operator[](const Table::KeyType &key) const {
   auto it = keyMap.find(key);
   if (it == keyMap.end()) {
     // not found
