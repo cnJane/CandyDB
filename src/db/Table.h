@@ -288,33 +288,21 @@ public:
         size_t rowsPerThread = totalRows / (size_t) numThreads;
 
         data.resize(totalRows);
-        //std::vector<std::thread> threads;
         std::vector<std::future<void>> futures;
 
         for (size_t i = 0; i < (size_t) numThreads; ++i) {
-            // futures.emplace_back(std::async(std::launch::async, 
-            // [this, &origin, totalRows, rowsPerThread, i, numThreads]() {
-            //     size_t start = i * rowsPerThread;
-            //     size_t end = (i == (size_t) numThreads - 1) ? totalRows : (i + 1) * rowsPerThread;
-
-            //     for (size_t j = start; j < end; j++) {
-            //       const auto &originDatum = origin.data[j];
-
-            //       std::vector<Table::ValueType> newData;
-            //       newData.reserve(origin.fields.size());
-
-            //       for (const auto &value : originDatum.datum) {
-            //           newData.emplace_back(value); 
-            //       }
-
-            //       data[j] = Datum(originDatum.key, std::move(newData)); 
-            //     }
-            // }));
             size_t start = i * rowsPerThread;
             size_t end = (i == (size_t) numThreads - 1) ? totalRows : (i + 1) * rowsPerThread;
             futures.push_back(std::async(std::launch::async, [this, &origin, start, end]() {
-              //std::copy(origin.data.begin() + (long)start, origin.data.begin() + (long)end, data.begin() + (long) start);
-              std::memcpy(&data[start], &origin.data[start], (end - start) * sizeof(Datum));
+              std::copy(origin.data.begin() + (long)start, origin.data.begin() + (long)end, data.begin() + (long) start);
+              //std::memcpy(&data[start], &origin.data[start], (end - start) * sizeof(Datum));
+              // for (size_t j = start; j < end; j++) {
+              //     data[j].key = origin.data[j].key;
+
+              //     data[j].datum.resize(origin.data[j].datum.size());
+              //     std::memcpy(data[j].datum.data(), origin.data[j].datum.data(),
+              //                 origin.data[j].datum.size() * sizeof(ValueType));
+              // }
             }));
         }
  
@@ -323,31 +311,7 @@ public:
         }
         
   }
-  // Table(std::string name, const Table &origin, const unsigned int numThreads)
-  //     : fields(origin.fields), fieldMap(origin.fieldMap),
-  //       keyMap(origin.keyMap), tableName(std::move(name)) {
-  //     size_t totalRows = origin.data.size();
-  //     size_t rowsPerThread = totalRows / (size_t) numThreads;
-  //     data.resize(totalRows);
 
-  //     for (size_t i = 0; i < (size_t) numThreads; ++i) {
-  //         size_t start = i * rowsPerThread;
-  //         size_t end = (i == (size_t) numThreads - 1) ? totalRows : (i + 1) * rowsPerThread;
-
-  //         for (size_t j = start; j < end; j++) {
-  //           auto &originDatum = origin.data[j];
-
-  //           std::vector<Table::ValueType> newData;
-  //           newData.reserve(origin.fields.size());
-
-  //           for (auto &value : originDatum.datum) {
-  //               newData.emplace_back(value); 
-  //           }
-
-  //           data[j] = Datum(originDatum.key, std::move(newData)); 
-  //     }
-  //   }
-  // }
 
   /**
    * Find the index of a field in the fieldMap
