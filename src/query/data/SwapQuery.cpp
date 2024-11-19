@@ -8,7 +8,6 @@
 
 #include "../../db/Database.h"
 #include "../../db/Table.h"
-#include <iostream>
 
 QueryResult::Ptr SwapQuery::execute() {
   using std::literals::string_literals::operator""s;
