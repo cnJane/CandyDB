@@ -36,6 +36,7 @@ QueryResult::Ptr SubQuery::execute() {
       }
 
       for (unsigned int i = 0; i < threadNum; i++) {
+        if (threadSize * i > table.size()) break;
         futures.push_back(
             std::async(std::launch::async, [&table, i, threadSize, 
                                             &fieldId, this] 
