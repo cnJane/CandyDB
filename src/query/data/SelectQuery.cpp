@@ -29,7 +29,7 @@ QueryResult::Ptr SelectQuery::execute() {
     if (initResult.second){
       auto numFields = this->operands.size();
 
-      std::vector<std::future<std::vector<std::pair<Table::KeyType,std::vector<Table::ValueType>>>>> futures;
+      std::vector<std::future<std::vector<std::pair<Table::KeyType,std::string>>>> futures;
 
       // will be replaced with parsedArgs.threads later. auto detect now
       auto numThreads = std::thread::hardware_concurrency();
@@ -37,24 +37,26 @@ QueryResult::Ptr SelectQuery::execute() {
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
 
       std::vector<Table::FieldIndex> queryIndex(numFields - 1);
-      std::vector<std::pair<Table::KeyType, std::vector<Table::ValueType>>> result;
+      std::vector<std::pair<Table::KeyType, std::string>> result;
       for (size_t i = 0; i < numFields - 1; i++){ 
         // Key must be included, but no need to be in index
         queryIndex[i] = table.getFieldIndex(this->operands[i + 1]);
       }
 
       for (unsigned int i = 0; i < numThreads; i++) {
-        futures.push_back(std::async(std::launch::async, [&queryIndex, &table, i, numFields, numThreads, chunkSize, this] {
-          std::vector<std::pair<Table::KeyType,std::vector<Table::ValueType>>> selectedRows; // May have problem about int
+        futures.push_back(std::async(std::launch::async, [&queryIndex, &table, i, numFields, 
+                                                          numThreads, chunkSize, this] {
+          std::vector<std::pair<Table::KeyType,std::string>> selectedRows; // May have problem about int
           auto begin = table.begin() + static_cast<int>(i * chunkSize);
           auto end = (i == numThreads - 1) ? table.end() : begin + static_cast<int>(chunkSize);
-          selectedRows.reserve(chunkSize);
+
           for (auto it = begin; it != end; it++) {
             const auto &row = *it;
             if (this->evalCondition(row)) {
-              std::vector<Table::ValueType> selectedFields;
+              std::string selectedFields = "";
               for (size_t j = 0; j < numFields - 1; j++) {
-                selectedFields.push_back(row[queryIndex[j]]);
+                selectedFields += " " + std::to_string(row[queryIndex[j]]);
+                //selectedFields.push_back(row[queryIndex[j]]);
               }
               selectedRows.push_back({it->key(),selectedFields});
             }
@@ -79,11 +81,7 @@ QueryResult::Ptr SelectQuery::execute() {
 
       if (!result.empty()) {
         for (const auto &entry : result) {
-          std::string line = "( " + entry.first + " ";
-          for (const auto &value : entry.second) {
-            line += std::to_string(value) + " ";
-          }
-          line += ")";
+          std::string line = "( " + entry.first + entry.second + " )";
           output.push_back(line);
         }
       }
