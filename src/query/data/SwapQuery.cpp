@@ -8,6 +8,7 @@
 
 #include "../../db/Database.h"
 #include "../../db/Table.h"
+#include <iostream>
 
 QueryResult::Ptr SwapQuery::execute() {
   using std::literals::string_literals::operator""s;
@@ -29,10 +30,11 @@ QueryResult::Ptr SwapQuery::execute() {
 
       std::vector<std::future<int>> futures;
 
-      Table::FieldIndex field1 = table.getFieldIndex(this->operands[0]);
-      Table::FieldIndex field2 = table.getFieldIndex(this->operands[1]);
+      const Table::FieldIndex field1 = table.getFieldIndex(this->operands[0]);
+      const Table::FieldIndex field2 = table.getFieldIndex(this->operands[1]);
 
       for (unsigned int i = 0; i < threadNum; i++) {
+        if (threadSize * i > table.size()) break;
         futures.push_back(
             std::async(std::launch::async, [&table, i, threadSize, 
                                             field1, field2, this] 
