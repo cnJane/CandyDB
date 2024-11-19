@@ -11,8 +11,59 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <execution>
+#include <queue>
 
 #include "../../db/Database.h"
+
+std::vector<std::pair<Table::KeyType, std::string>> mergeSort(
+    std::vector<std::vector<std::pair<Table::KeyType, std::string>>>& sortedResults, unsigned int numThreads) {
+    using PairType = std::pair<Table::KeyType, std::string>;
+
+    // 每次归并一半的序列，直到合并成一个
+    while (sortedResults.size() > 1) {
+        std::vector<std::future<std::vector<PairType>>> mergeFutures;
+        std::vector<std::vector<PairType>> nextLevelResults;
+
+        // 为当前层归并任务创建线程
+        for (size_t i = 0; i < sortedResults.size(); i += 2) {
+            if (i + 1 < sortedResults.size()) {
+                mergeFutures.push_back(std::async(std::launch::async, [&sortedResults, i] {
+                    std::vector<PairType> mergedResult;
+                    auto& left = sortedResults[i];
+                    auto& right = sortedResults[i + 1];
+
+                    // 两路归并
+                    auto it1 = left.begin();
+                    auto it2 = right.begin();
+                    while (it1 != left.end() && it2 != right.end()) {
+                        if (it1->first <= it2->first) {
+                            mergedResult.push_back(*it1++);
+                        } else {
+                            mergedResult.push_back(*it2++);
+                        }
+                    }
+                    mergedResult.insert(mergedResult.end(), it1, left.end());
+                    mergedResult.insert(mergedResult.end(), it2, right.end());
+                    return mergedResult;
+                }));
+            } else {
+                // 单独的结果直接进入下一层
+                nextLevelResults.push_back(std::move(sortedResults[i]));
+            }
+        }
+
+        // 收集归并结果
+        for (auto& future : mergeFutures) {
+            nextLevelResults.push_back(future.get());
+        }
+
+        // 更新当前层的结果
+        sortedResults = std::move(nextLevelResults);
+    }
+
+    return sortedResults.front();
+}
 
 QueryResult::Ptr SelectQuery::execute() {
   using std::literals::string_literals::operator""s;
@@ -37,7 +88,7 @@ QueryResult::Ptr SelectQuery::execute() {
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
 
       std::vector<Table::FieldIndex> queryIndex(numFields - 1);
-      std::vector<std::pair<Table::KeyType, std::string>> result;
+      //std::vector<std::pair<Table::KeyType, std::string>> result;
       for (size_t i = 0; i < numFields - 1; i++){ 
         // Key must be included, but no need to be in index
         queryIndex[i] = table.getFieldIndex(this->operands[i + 1]);
@@ -61,23 +112,31 @@ QueryResult::Ptr SelectQuery::execute() {
               selectedRows.push_back({it->key(),selectedFields});
             }
           }
+          std::sort(selectedRows.begin(), selectedRows.end(), 
+                [](const auto &a, const auto &b){
+                    return a.first <= b.first;
+                });
           return selectedRows;
         }));
       }
-    
+
+      std::vector<std::vector<std::pair<Table::KeyType, std::string>>> partialResults;
       // std::vector<std::pair<Table::KeyType,std::vector<Table::ValueType>>> selectedRowsPartial;
       for (auto& f : futures) {
-        auto selectedRowsPartial = f.get();
-        result.insert(result.end(), selectedRowsPartial.begin(), selectedRowsPartial.end());
+        //auto selectedRowsPartial = f.get();
+        partialResults.push_back(f.get());
+        //result.insert(result.end(), selectedRowsPartial.begin(), selectedRowsPartial.end());
         // for (size_t i = 0; i < selectedRowsPartial.size(); i++) {
         //   result[selectedRowsPartial[i].first] = std::move(selectedRowsPartial[i].second);
         // }
       }
 
-      std::sort(result.begin(), result.end(), 
-                [](const auto &a, const auto &b){
-                    return a.first <= b.first;
-                });
+      auto result = mergeSort(partialResults, numThreads);
+
+      // std::sort(result.begin(), result.end(), 
+      //           [](const auto &a, const auto &b){
+      //               return a.first <= b.first;
+      //           });
 
       if (!result.empty()) {
         for (const auto &entry : result) {
