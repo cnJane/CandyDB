@@ -16,10 +16,11 @@
 
 QueryResult::Ptr SelectQuery::execute() {
   using std::literals::string_literals::operator""s;
-  if (this->operands.size() < 1) // There must have KEY
+  if (this->operands.size() < 1){ // There must have KEY
     return std::make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
+  }
   Database &db = Database::getInstance();
   try {
     std::vector<std::string> output;
@@ -30,10 +31,10 @@ QueryResult::Ptr SelectQuery::execute() {
 
       std::vector<std::future<std::vector<std::pair<Table::KeyType,std::vector<Table::ValueType>>>>> futures;
       // will be replaced with parsedArgs.threads later. auto detect now
-      auto numThreads = thread::hardware_concurrency();
+      auto numThreads = std::thread::hardware_concurrency();
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
 
-      vector<Table::FieldIndex> queryIndex(numFields - 1);
+      std::vector<Table::FieldIndex> queryIndex(numFields - 1);
       std::map<Table::KeyType, std::vector<Table::ValueType>> result;
       for (size_t i = 0; i < numFields - 1; i++){ 
         // Key must be included, but no need to be in index
@@ -57,33 +58,24 @@ QueryResult::Ptr SelectQuery::execute() {
           return selectedRows;
         }));
       }
-    }
-
-    for (auto& f : futures) {
-      std::vector<std::pair<Table::KeyType,std::vector<Table::ValueType>>> selectedRowsPartial = f.get();
-      for (size_t i = 0; i < selectedRowsPartial.size(); i++) {
-        result[selectedRowsPartial[i].first] = std::move(selectedRowsPartial[i].second);
-      }
-    }
     
-    // for (auto it = table.begin(); it != table.end(); ++it) {
-    //     if (this->evalCondition(*it)) {
-    //         std::vector<Table::ValueType> selectedFields;
-    //         for (size_t i = 0; i < numFields - 1; i++) {
-    //             selectedFields.push_back((*it)[queryIndex[i]]);
-    //         }
-    //         result[it->key()] = std::move(selectedFields);
-    //     }
-    // }
 
-    if (!result.empty()) {
-      for (const auto &entry : result) {
-        std::string line = "( " + entry.first + " ";
-        for (const auto &value : entry.second) {
-          line += std::to_string(value) + " ";
+      for (auto& f : futures) {
+        std::vector<std::pair<Table::KeyType,std::vector<Table::ValueType>>> selectedRowsPartial = f.get();
+        for (size_t i = 0; i < selectedRowsPartial.size(); i++) {
+          result[selectedRowsPartial[i].first] = std::move(selectedRowsPartial[i].second);
         }
-        line += ")";
-        output.push_back(line);
+      }
+
+      if (!result.empty()) {
+        for (const auto &entry : result) {
+          std::string line = "( " + entry.first + " ";
+          for (const auto &value : entry.second) {
+            line += std::to_string(value) + " ";
+          }
+          line += ")";
+          output.push_back(line);
+        }
       }
     }
     return std::make_unique<SelectResult>(std::move(output));
