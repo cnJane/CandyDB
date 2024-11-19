@@ -77,17 +77,16 @@ QueryResult::Ptr SelectQuery::execute() {
                     return a.first <= b.first;
                 });
 
-      // if (!result.empty()) {
-      //   for (const auto &entry : result) {
-      //     std::string line = "( " + entry.first + " ";
-      //     for (const auto &value : entry.second) {
-      //       line += std::to_string(value) + " ";
-      //     }
-      //     line += ")";
-      //     output.push_back(line);
-      //   }
-      // }
-      output = {"1"};
+      if (!result.empty()) {
+        for (const auto &entry : result) {
+          std::string line = "( " + entry.first + " ";
+          for (const auto &value : entry.second) {
+            line += std::to_string(value) + " ";
+          }
+          line += ")";
+          output.push_back(line);
+        }
+      }
     }
     return std::make_unique<SelectResult>(std::move(output));
   } catch (const TableNameNotFound &e) {
