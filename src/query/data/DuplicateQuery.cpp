@@ -18,22 +18,20 @@ QueryResult::Ptr DuplicateQuery::execute() {
     Table::SizeType counter = 0;
     auto &table = db[this->targetTable];
     auto result = initCondition(table);
-    auto current_end = table.end();
     if (result.second) {
-      for (auto it = table.begin(); it != current_end; ++it) {
+      std::vector<long> duplicate_indices;
+      for (auto it = table.begin(); it != table.end(); ++it) {
         if (this->evalCondition(*it)) {
           // Duplicate
           auto key = it->key() + "_copy";
-          if (table[key] == nullptr) {
-            std::vector<Table::ValueType> data;
-            data.reserve(table.field().size());
-            for (size_t i = 0; i < table.field().size(); ++i) {
-              data.emplace_back((*it)[i]);
-            }
-            table.insertByIndex(key, std::move(data));
+          if (table[key] == nullptr) { // avoid overwriting
+            duplicate_indices.emplace_back(it - table.begin());
             counter++;
           }
         }
+      }
+      for (long &duplicate_index : duplicate_indices) {
+        table.DuplicateRow(static_cast<size_t>(duplicate_index));
       }
     }
     return std::make_unique<RecordCountResult>(counter);

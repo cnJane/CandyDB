@@ -5,14 +5,14 @@
 #ifndef PROJECT_DB_TABLE_H
 #define PROJECT_DB_TABLE_H
 
+#include <cstring>
+#include <future>
 #include <limits>
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
-#include <future>
-#include <cstring>
 
 #include "../utils/formatter.h"
 #include "../utils/uexception.h"
@@ -204,6 +204,8 @@ public:
     IteratorImpl operator+(int n) { return IteratorImpl(it + n, table); }
 
     IteratorImpl operator-(int n) { return IteratorImpl(it - n, table); }
+
+    long operator-(IteratorImpl other) { return it - other.it; }
 
     IteratorImpl &operator+=(int n) { return it += n, *this; }
 
@@ -404,7 +406,13 @@ public:
     if (keyMapIt != keyMap.end()) {
       keyMap.erase(keyMapIt);
     }
-    return Iterator(data.erase(it->it), it->table);
+    return {data.erase(it->it), it->table};
+  }
+
+  void DuplicateRow(size_t index) {
+    auto new_key = data[index].key + "_copy";
+    this->keyMap.emplace(new_key, this->data.size());
+    this->data.emplace_back(new_key, data[index].datum);
   }
 };
 
