@@ -17,6 +17,7 @@
 
 # forbidden anywhere
 .vscode/
+cmake-build-debug/
 build/
 
 # allowed
