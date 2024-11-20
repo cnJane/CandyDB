@@ -282,27 +282,29 @@ public:
    * @param origin: the original table copied from
    */
   Table(std::string name, const Table &origin, const unsigned int numThreads)
-      : fields(origin.fields), fieldMap(origin.fieldMap),
-        keyMap(origin.keyMap), tableName(std::move(name)) {
-        size_t totalRows = origin.data.size();
-        size_t rowsPerThread = totalRows / (size_t) numThreads;
+      : fields(origin.fields), fieldMap(origin.fieldMap), keyMap(origin.keyMap),
+        tableName(std::move(name)) {
+    size_t totalRows = origin.data.size();
+    size_t rowsPerThread = totalRows / (size_t)numThreads;
 
-        data.resize(totalRows);
-        std::vector<std::future<void>> futures;
+    data.resize(totalRows);
+    std::vector<std::future<void>> futures;
 
-        for (size_t i = 0; i < (size_t) numThreads; ++i) {
-            size_t start = i * rowsPerThread;
-            size_t end = (i == (size_t) numThreads - 1) ? totalRows : (i + 1) * rowsPerThread;
-            futures.push_back(std::async(std::launch::async, [this, &origin, start, end]() {
-              std::memcpy(&data[start], &origin.data[start], (end - start) * sizeof(Datum));
-            }));
-        }
- 
-        for (auto &t : futures) {
-            t.get();
-        }
+    for (size_t i = 0; i < (size_t)numThreads; ++i) {
+      size_t start = i * rowsPerThread;
+      size_t end =
+          (i == (size_t)numThreads - 1) ? totalRows : (i + 1) * rowsPerThread;
+      futures.push_back(
+          std::async(std::launch::async, [this, &origin, start, end]() {
+            std::memcpy(&data[start], &origin.data[start],
+                        (end - start) * sizeof(Datum));
+          }));
+    }
+
+    for (auto &t : futures) {
+      t.get();
+    }
   }
-
 
   /**
    * Find the index of a field in the fieldMap
