@@ -8,6 +8,7 @@
 #include <unordered_map>
 
 class QueryManager {
+  std::istream *in; // for LISTEN
   std::unordered_map<std::string, size_t> writeToTable; // LOAD is also write
   std::unordered_map<std::string, size_t> readOnTable;
   size_t maxConcurrentQuery;
@@ -18,11 +19,12 @@ class QueryManager {
   void executeWrite(Query::Ptr &&query);
   void executeLoad(Query::Ptr &&query);
   void executeQuit();
+  void executeListen(Query::Ptr &&query);
   void processResult(std::future<QueryResult::Ptr> *future);
 
 public:
-  explicit QueryManager(size_t maxConcurrentQuery)
-      : maxConcurrentQuery(maxConcurrentQuery) {}
+  explicit QueryManager(size_t maxConcurrentQuery, std::istream *in)
+      : maxConcurrentQuery(maxConcurrentQuery), in(in) {}
 
   void execute(Query::Ptr &&query);
 };
