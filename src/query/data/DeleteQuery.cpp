@@ -22,8 +22,11 @@ QueryResult::Ptr DeleteQuery::execute() {
     auto &table = db[this->targetTable];
     auto result = initCondition(table);
     if (result.second) {
-#ifndef SINGLE_THREAD
+#define SHOW_TIME
+#ifdef SINGLE_THREAD
+#ifdef SHOW_TIME
       auto start = std::chrono::high_resolution_clock::now();
+#endif
 
       std::vector<bool> delete_flag;
       delete_flag.reserve(table.size());
@@ -35,10 +38,13 @@ QueryResult::Ptr DeleteQuery::execute() {
         }
       }
 
+#ifdef SHOW_TIME
       auto search_end = std::chrono::high_resolution_clock::now();
+#endif
 
       counter = table.DeleteRows(delete_flag);
 
+#ifdef SHOW_TIME
       auto end = std::chrono::high_resolution_clock::now();
       auto search_duration =
           std::chrono::duration_cast<std::chrono::microseconds>(search_end -
@@ -47,8 +53,11 @@ QueryResult::Ptr DeleteQuery::execute() {
           std::chrono::duration_cast<std::chrono::microseconds>(end - start);
       std::cout << "Search: " << search_duration.count() << "us" << std::endl;
       std::cout << "Total: " << duration.count() << "us" << std::endl;
+#endif
 #else
+#ifdef SHOW_TIME
       auto start = std::chrono::high_resolution_clock::now();
+#endif
 
       std::vector<std::future<void>> futures;
       auto thread_num = std::thread::hardware_concurrency();
@@ -76,10 +85,13 @@ QueryResult::Ptr DeleteQuery::execute() {
         f.get();
       }
 
+#ifdef SHOW_TIME
       auto search_end = std::chrono::high_resolution_clock::now();
+#endif
 
       counter = table.DeleteRows(delete_flag);
 
+#ifdef SHOW_TIME
       auto end = std::chrono::high_resolution_clock::now();
       auto search_duration =
           std::chrono::duration_cast<std::chrono::microseconds>(search_end -
@@ -88,6 +100,7 @@ QueryResult::Ptr DeleteQuery::execute() {
           std::chrono::duration_cast<std::chrono::microseconds>(end - start);
       std::cout << "Search: " << search_duration.count() << "us" << std::endl;
       std::cout << "Total: " << duration.count() << "us" << std::endl;
+#endif
 #endif
     }
     return std::make_unique<RecordCountResult>(counter);
