@@ -22,7 +22,6 @@ QueryResult::Ptr DeleteQuery::execute() {
     auto &table = db[this->targetTable];
     auto result = initCondition(table);
     if (result.second) {
-#define SHOW_TIME
 #ifdef SINGLE_THREAD
 #ifdef SHOW_TIME
       auto start = std::chrono::high_resolution_clock::now();
