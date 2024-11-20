@@ -74,3 +74,18 @@ std::ostream &operator<<(std::ostream &os, const Table &table) {
   }
   return os << buffer.str();
 }
+
+Table::SizeType Table::DeleteRows(const std::vector<bool> &delete_flag) {
+  Table::SizeType counter = 0;
+  std::vector<Datum> new_data;
+  for (auto it : delete_flag) {
+    if (!it) {
+      new_data.push_back(data[it]);
+    } else {
+      keyMap.erase(data[it].key);
+      counter++;
+    }
+  }
+  data = std::move(new_data);
+  return counter;
+}

@@ -205,7 +205,7 @@ public:
 
     IteratorImpl operator-(int n) { return IteratorImpl(it - n, table); }
 
-    long operator-(IteratorImpl other) { return it - other.it; }
+    long operator-(const IteratorImpl &other) const { return it - other.it; }
 
     IteratorImpl &operator+=(int n) { return it += n, *this; }
 
@@ -403,13 +403,7 @@ public:
    */
   friend std::ostream &operator<<(std::ostream &os, const Table &table);
 
-  Iterator DeleteRow(Iterator it) {
-    auto keyMapIt = keyMap.find(it->key());
-    if (keyMapIt != keyMap.end()) {
-      keyMap.erase(keyMapIt);
-    }
-    return {data.erase(it->it), it->table};
-  }
+  SizeType DeleteRows(const std::vector<bool> &delete_flag);
 
   void DuplicateRow(size_t index) {
     auto new_key = data[index].key + "_copy";

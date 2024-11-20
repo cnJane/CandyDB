@@ -1,6 +1,8 @@
 #include "DeleteQuery.h"
 
+#include <chrono>
 #include <future>
+#include <iostream>
 #include <memory>
 #include <ranges>
 #include <string>
@@ -21,46 +23,59 @@ QueryResult::Ptr DeleteQuery::execute() {
     auto result = initCondition(table);
     if (result.second) {
 #ifdef SINGLE_THREAD
-      for (auto it = table.begin(); it != table.end();) {
+      auto start = std::chrono::high_resolution_clock::now();
+
+      std::vector<bool> delete_flag;
+      delete_flag.reserve(table.size());
+      delete_flag.assign(table.size(), false);
+      for (auto it = table.begin(); it != table.end(); it++) {
         if (this->evalCondition(*it)) {
           // Delete
-          it = table.DeleteRow(it);
-          counter++;
-        } else {
-          it++;
+          delete_flag[static_cast<size_t>(it - table.begin())] = true;
         }
       }
+      counter = table.DeleteRows(delete_flag);
+
+      auto end = std::chrono::high_resolution_clock::now();
+      auto duration =
+          std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+      std::cout << "DeleteQuery: " << duration.count() << "us" << std::endl;
 #else
-      std::vector<std::future<std::vector<int>>> futures;
+      auto start = std::chrono::high_resolution_clock::now();
+
+      std::vector<std::future<void>> futures;
       auto thread_num = std::thread::hardware_concurrency();
       auto chunk_size = static_cast<unsigned int>(table.size()) / thread_num;
+
+      std::vector<bool> delete_flag;
+      delete_flag.reserve(table.size());
+      delete_flag.assign(table.size(), false);
+
       for (unsigned int i = 0; i < thread_num; i++) {
         auto begin = table.begin() + static_cast<int>(i * chunk_size);
         auto end = (i == thread_num - 1) ? table.end()
                                          : begin + static_cast<int>(chunk_size);
-        futures.push_back(
-            std::async(std::launch::async, [&table, begin, end, this] {
-              std::vector<int> delete_indices;
+        auto offset = static_cast<size_t>(begin - table.begin());
+        futures.push_back(std::async(
+            std::launch::async, [offset, begin, end, &delete_flag, this] {
               for (auto it = begin; it != end; it++) {
                 if (this->evalCondition(*it)) {
-                  delete_indices.emplace_back(it - table.begin());
+                  delete_flag[offset + static_cast<size_t>(it - begin)] = true;
                 }
               }
-              return delete_indices;
             }));
       }
-      for (auto &f : std::ranges::reverse_view(futures)) {
-        auto delete_indices = f.get();
-        for (int &delete_index : std::ranges::reverse_view(delete_indices)) {
-          // Delete in reverse order to avoid index invalidation
-          table.DeleteRow(table.begin() + delete_index);
-          counter++;
-        }
+      for (auto &f : futures) {
+        f.get();
       }
+      counter = table.DeleteRows(delete_flag);
 
+      auto end = std::chrono::high_resolution_clock::now();
+      auto duration =
+          std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+      std::cout << "DeleteQuery: " << duration.count() << "us" << std::endl;
 #endif
     }
-    // std::cout << "Returning\n";
     return std::make_unique<RecordCountResult>(counter);
   } catch (const TableNameNotFound &e) {
     return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
