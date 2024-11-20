@@ -8,7 +8,7 @@
 #include <unordered_map>
 
 class QueryManager {
-  std::istream *in; // for LISTEN
+  std::istream *in;                                     // for LISTEN
   std::unordered_map<std::string, size_t> writeToTable; // LOAD is also write
   std::unordered_map<std::string, size_t> readOnTable;
   size_t maxConcurrentQuery;

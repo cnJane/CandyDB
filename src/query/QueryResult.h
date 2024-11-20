@@ -74,6 +74,7 @@ protected:
 
 class SuccessMsgResult : public SucceededQueryResult {
   std::string msg;
+  bool disp = false;
 
 public:
   bool display() override { return true; }
@@ -91,6 +92,8 @@ public:
     ss << ")";
     this->msg = ss.str();
   }
+
+  explicit SuccessMsgResult(const std::string &msg) : msg(msg) {}
 
   explicit SuccessMsgResult(const char *qname) {
     this->msg = R"(Query "?" success.)"_f % qname;
