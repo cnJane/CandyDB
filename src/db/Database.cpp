@@ -200,7 +200,8 @@ Table &Database::copyTable(const std::string &tableNameOld,
 }
 
 Table &Database::copyTableMulti(const std::string &tableNameOld,
-                  const std::string &tableNameNew, const unsigned int numThreads){
+                                const std::string &tableNameNew,
+                                const unsigned int numThreads) {
   auto &db = Database::getInstance();
 
   // throw error if new tableName duplicates

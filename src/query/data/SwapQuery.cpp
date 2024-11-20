@@ -1,8 +1,8 @@
 #include "SwapQuery.h"
 
+#include <future>
 #include <memory>
 #include <string>
-#include <future>
 #include <utility>
 #include <vector>
 
@@ -33,32 +33,30 @@ QueryResult::Ptr SwapQuery::execute() {
       const Table::FieldIndex field2 = table.getFieldIndex(this->operands[1]);
 
       for (unsigned int i = 0; i < threadNum; i++) {
-        if (threadSize * i > table.size()) break;
-        futures.push_back(
-            std::async(std::launch::async, [&table, i, threadSize, 
-                                            field1, field2, this] 
-            {
-                Table::Iterator it_begin =
-                    table.begin() +
-                    (static_cast<int>(threadSize) * static_cast<int>(i));
-                Table::Iterator it_end;
-                if ((it_begin + static_cast<int>(threadSize)) > table.end()) {
-                    it_end = table.end();
-                } else {
-                    it_end = it_begin + static_cast<int>(threadSize);
+        if (threadSize * i > table.size())
+          break;
+        futures.push_back(std::async(
+            std::launch::async, [&table, i, threadSize, field1, field2, this] {
+              Table::Iterator it_begin =
+                  table.begin() +
+                  (static_cast<int>(threadSize) * static_cast<int>(i));
+              Table::Iterator it_end;
+              if ((it_begin + static_cast<int>(threadSize)) > table.end()) {
+                it_end = table.end();
+              } else {
+                it_end = it_begin + static_cast<int>(threadSize);
+              }
+              int count = 0;
+              for (auto &it = it_begin; it != it_end; ++it) {
+                if (this->evalCondition(*it)) {
+                  std::swap((*it)[field1], (*it)[field2]);
+                  count++;
                 }
-                int count = 0;
-                for (auto &it = it_begin; it != it_end; ++it) {
-                    if (this->evalCondition(*it)) {
-                        std::swap((*it)[field1], (*it)[field2]);
-                        count++;
-                    }
-                }
-                return count;
-            })
-        );
+              }
+              return count;
+            }));
       }
-      for (auto &f: futures) {
+      for (auto &f : futures) {
         counts += f.get();
       }
     }

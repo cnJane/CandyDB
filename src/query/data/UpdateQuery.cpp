@@ -29,7 +29,7 @@ QueryResult::Ptr UpdateQuery::execute() {
     if (quick_result) {
       if (!key.empty()) {
         auto obj = table[key];
-        if (obj) {
+        if (obj && this->evalCondition(*obj)) {
           if (this->keyValue.empty()) {
             obj->get(this->fieldId) = this->fieldValue;
           } else {

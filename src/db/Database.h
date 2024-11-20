@@ -75,9 +75,10 @@ public:
 
   Table &copyTable(const std::string &tableNameOld,
                    const std::string &tableNameNew);
-  
+
   Table &copyTableMulti(const std::string &tableNameOld,
-                  const std::string &tableNameNew, const unsigned int numThreads);
+                        const std::string &tableNameNew,
+                        const unsigned int numThreads);
 
   void exit();
 };
