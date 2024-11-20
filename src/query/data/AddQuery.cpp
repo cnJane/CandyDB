@@ -1,8 +1,8 @@
 #include "AddQuery.h"
 
+#include <future>
 #include <memory>
 #include <string>
-#include <future>
 #include <vector>
 
 #include "../../db/Database.h"
@@ -33,40 +33,38 @@ QueryResult::Ptr AddQuery::execute() {
       for (size_t i = 0; i < numFields; i++) {
         fieldId[i] = table.getFieldIndex(this->operands[i]);
       }
-      
+
       for (unsigned int i = 0; i < threadNum; i++) {
-        if (threadSize * i > table.size()) break;
-        futures.push_back(
-            std::async(std::launch::async, [&table, i, threadSize, 
-                                            &fieldId, this] 
-            {
-                Table::Iterator it_begin =
-                    table.begin() +
-                    (static_cast<int>(threadSize) * static_cast<int>(i));
-                Table::Iterator it_end;
-                if ((it_begin + static_cast<int>(threadSize)) > table.end()) {
-                    it_end = table.end();
-                } else {
-                    it_end = it_begin + static_cast<int>(threadSize);
-                }
-                int count = 0;
-                auto dest = fieldId.back();
-                for (auto &it = it_begin; it != it_end; ++it) {
-                  if (this->evalCondition(*it)) {
-                    auto itId = fieldId.begin();
-                    auto temp = (*it)[*itId];
-                    for (++itId; itId != fieldId.end() - 1; ++itId) {
-                      temp += (*it)[*itId];
-                    }
-                    (*it)[dest] = temp;
-                    count++;
+        if (threadSize * i > table.size())
+          break;
+        futures.push_back(std::async(
+            std::launch::async, [&table, i, threadSize, &fieldId, this] {
+              Table::Iterator it_begin =
+                  table.begin() +
+                  (static_cast<int>(threadSize) * static_cast<int>(i));
+              Table::Iterator it_end;
+              if ((it_begin + static_cast<int>(threadSize)) > table.end()) {
+                it_end = table.end();
+              } else {
+                it_end = it_begin + static_cast<int>(threadSize);
+              }
+              int count = 0;
+              auto dest = fieldId.back();
+              for (auto &it = it_begin; it != it_end; ++it) {
+                if (this->evalCondition(*it)) {
+                  auto itId = fieldId.begin();
+                  auto temp = (*it)[*itId];
+                  for (++itId; itId != fieldId.end() - 1; ++itId) {
+                    temp += (*it)[*itId];
                   }
+                  (*it)[dest] = temp;
+                  count++;
                 }
-                return count;
-            })
-        );
+              }
+              return count;
+            }));
       }
-      for (auto &f: futures) {
+      for (auto &f : futures) {
         counts += f.get();
       }
     }
