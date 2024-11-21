@@ -97,11 +97,11 @@ void Table::DuplicateRow(size_t index) {
 
 Table::SizeType Table::DuplicateRows(const std::vector<bool> &duplicate_flags) {
   Table::SizeType counter = 0;
-  for (auto it : duplicate_flags) {
-    if (it) {
-      auto new_key = data[it].key + "_copy";
+  for (size_t i = 0; i < duplicate_flags.size(); i++) {
+    if (duplicate_flags[i]) {
+      auto new_key = data[i].key + "_copy";
       keyMap.emplace(new_key, data.size());
-      data.emplace_back(new_key, data[it].datum);
+      data.emplace_back(new_key, data[i].datum);
       counter++;
     }
   }
