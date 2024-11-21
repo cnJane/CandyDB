@@ -20,8 +20,8 @@ QueryResult::Ptr SumQuery::execute() {
     auto &table = db[this->targetTable];
     // task-based multi-thread version
     auto result = initCondition(table);
+    auto numFields = this->operands.size();
     if (result.second) {
-      auto numFields = this->operands.size();
       std::vector<std::future<std::vector<Table::ValueType>>> futures;
       // will be replaced with parsedArgs.threads later. auto detect now
       auto numThreads = std::thread::hardware_concurrency();
@@ -59,7 +59,7 @@ QueryResult::Ptr SumQuery::execute() {
       }
       return std::make_unique<SuccessMsgResult>(sumVals);
     }
-    return std::make_unique<SuccessMsgResult>(std::vector<Table::ValueType>());
+    return std::make_unique<SuccessMsgResult>(std::vector<Table::ValueType>(numFields));
   } catch (const TableNameNotFound &e) {
     return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
                                             "No such table."s);
