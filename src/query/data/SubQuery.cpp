@@ -21,7 +21,7 @@ QueryResult::Ptr SubQuery::execute() {
     auto result = initCondition(table);
     int counts = 0;
     if (result.second) {
-      unsigned int threadNum = std::thread::hardware_concurrency();
+      unsigned int threadNum = 2;
       if (threadNum > static_cast<unsigned int>(table.size()))
         threadNum = static_cast<unsigned int>(table.size());
       auto threadSize = table.size() / threadNum;

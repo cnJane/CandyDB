@@ -60,7 +60,7 @@ QueryResult::Ptr DeleteQuery::execute() {
       std::vector<bool> delete_flag(table.size(), false);
 
       std::vector<std::future<void>> futures;
-      auto thread_num = std::thread::hardware_concurrency();
+      auto thread_num = 2;
       auto chunk_size = static_cast<unsigned int>(table.size()) / thread_num;
 
       for (unsigned int i = 0; i < thread_num; i++) {

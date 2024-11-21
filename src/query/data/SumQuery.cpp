@@ -24,7 +24,7 @@ QueryResult::Ptr SumQuery::execute() {
     if (result.second) {
       std::vector<std::future<std::vector<Table::ValueType>>> futures;
       // will be replaced with parsedArgs.threads later. auto detect now
-      auto numThreads = std::thread::hardware_concurrency();
+      auto numThreads = 2;
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
       std::vector<Table::FieldIndex> queryIndex(numFields);
       for (size_t i = 0; i < numFields; i++) {

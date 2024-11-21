@@ -105,14 +105,14 @@ int main(int argc, char *argv[]) {
   p.registerQueryBuilder(std::make_unique<QueryBuilder(ManageTable)>());
   p.registerQueryBuilder(std::make_unique<QueryBuilder(Complex)>());
 
-  QueryManager qm(static_cast<size_t>(parsedArgs.threads) / 2, &is);
+  ThreadPool threadPool(static_cast<size_t>(parsedArgs.threads));
+  QueryManager qm(static_cast<size_t>(parsedArgs.threads) << 1, &is, &p, &threadPool);
   while (is) {
     try {
       // A very standard REPL
       // REPL: Read-Evaluate-Print-Loop
       std::string const queryStr = extractQueryString(is);
-      Query::Ptr query = p.parseQuery(queryStr);
-      qm.execute(std::move(query));
+      qm.execute(queryStr);
     } catch (const std::ios_base::failure &e) {
       // End of input
       break;
