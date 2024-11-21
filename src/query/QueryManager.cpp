@@ -98,13 +98,14 @@ void QueryManager::executeListen(Query::Ptr &&query) {
   }
 }
 
-void QueryManager::executeQuit() {
+void QueryManager::executeQuit(Query::Ptr &&query) {
   while (!resultQueue.empty()) {
     processResult(&resultQueue.front());
     resultQueue.pop();
   }
   std::cout.flush();
   std::cerr.flush();
+  query->execute();
 }
 
 void QueryManager::execute(Query::Ptr &&query) {
@@ -118,6 +119,6 @@ void QueryManager::execute(Query::Ptr &&query) {
   } else if (type == QueryType::LISTEN) {
     executeListen(std::move(query));
   } else if (type == QueryType::QUIT) {
-    executeQuit();
+    executeQuit(std::move(query));
   }
 }

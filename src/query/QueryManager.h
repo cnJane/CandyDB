@@ -18,7 +18,7 @@ class QueryManager {
   void executeRead(Query::Ptr &&query);
   void executeWrite(Query::Ptr &&query);
   void executeLoad(Query::Ptr &&query);
-  void executeQuit();
+  void executeQuit(Query::Ptr &&query);
   void executeListen(Query::Ptr &&query);
   void processResult(std::future<QueryResult::Ptr> *future);
 
