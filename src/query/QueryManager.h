@@ -24,7 +24,7 @@ class QueryManager {
 
 public:
   explicit QueryManager(size_t maxConcurrentQuery, std::istream *in)
-      : maxConcurrentQuery(maxConcurrentQuery), in(in) {}
+      : in(in), maxConcurrentQuery(maxConcurrentQuery) {}
 
   void execute(Query::Ptr &&query);
 };
