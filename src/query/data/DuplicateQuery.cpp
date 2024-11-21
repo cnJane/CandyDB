@@ -70,7 +70,7 @@ QueryResult::Ptr DuplicateQuery::execute() {
                                          : begin + static_cast<int>(chunk_size);
         auto offset = static_cast<size_t>(begin - table.begin());
         futures.push_back(std::async(std::launch::async, [offset, begin, end,
-                                                          table,
+                                                          &table,
                                                           &duplicate_flags,
                                                           this] {
           for (auto it = begin; it != end; it++) {
