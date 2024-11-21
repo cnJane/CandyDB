@@ -1,5 +1,6 @@
 #include "DuplicateQuery.h"
 
+#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -20,6 +21,9 @@ QueryResult::Ptr DuplicateQuery::execute() {
     auto result = initCondition(table);
     if (result.second) {
 #ifdef SINGLE_THREAD
+#ifdef SHOW_TIME
+      auto start = std::chrono::high_resolution_clock::now();
+#endif
       std::vector<long> duplicate_indices;
       for (auto it = table.begin(); it != table.end(); ++it) {
         if (this->evalCondition(*it)) {
@@ -31,10 +35,29 @@ QueryResult::Ptr DuplicateQuery::execute() {
           }
         }
       }
+
+#ifdef SHOW_TIME
+      auto search_end = std::chrono::high_resolution_clock::now();
+#endif
+
       for (long &duplicate_index : duplicate_indices) {
         table.DuplicateRow(static_cast<size_t>(duplicate_index));
       }
+
+#ifdef SHOW_TIME
+      auto end = std::chrono::high_resolution_clock::now();
+      auto search_duration =
+          std::chrono::duration_cast<std::chrono::microseconds>(search_end -
+                                                                start);
+      auto duration =
+          std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+      std::cout << "Search: " << search_duration.count() << "us" << std::endl;
+      std::cout << "Total: " << duration.count() << "us" << std::endl;
+#endif
 #else
+#ifdef SHOW_TIME
+      auto start = std::chrono::high_resolution_clock::now();
+#endif
       std::vector<bool> duplicate_flags(table.size(), false);
 
       std::vector<std::future<void>> futures;
@@ -60,7 +83,22 @@ QueryResult::Ptr DuplicateQuery::execute() {
         f.get();
       }
 
+#ifdef SHOW_TIME
+      auto search_end = std::chrono::high_resolution_clock::now();
+#endif
+
       counter = table.DuplicateRows(duplicate_flags);
+
+#ifdef SHOW_TIME
+      auto end = std::chrono::high_resolution_clock::now();
+      auto search_duration =
+          std::chrono::duration_cast<std::chrono::microseconds>(search_end -
+                                                                start);
+      auto duration =
+          std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+      std::cout << "Search: " << search_duration.count() << "us" << std::endl;
+      std::cout << "Total: " << duration.count() << "us" << std::endl;
+#endif
 #endif
     }
     return std::make_unique<RecordCountResult>(counter);
