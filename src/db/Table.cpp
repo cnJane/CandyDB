@@ -78,15 +78,17 @@ std::ostream &operator<<(std::ostream &os, const Table &table) {
 Table::SizeType Table::DeleteRows(const std::vector<bool> &delete_flag) {
   Table::SizeType counter = 0;
   std::vector<Datum> new_data;
+  std::unordered_map<KeyType, SizeType> new_keyMap;
   for (size_t i = 0; i < delete_flag.size(); i++) {
     if (!delete_flag[i]) {
+      new_keyMap.emplace(data[i].key, new_data.size());
       new_data.emplace_back(data[i]);
     } else {
-      keyMap.erase(data[i].key);
       counter++;
     }
   }
   data = std::move(new_data);
+  keyMap = std::move(new_keyMap);
   return counter;
 }
 

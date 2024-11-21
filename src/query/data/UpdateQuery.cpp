@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <future>
+#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -28,7 +29,21 @@ QueryResult::Ptr UpdateQuery::execute() {
     auto [key, quick_result] = initCondition(table);
     if (quick_result) {
       if (!key.empty()) {
+        // std::cout << "Enter here" << std::endl;
+        // std::cout.flush();
         auto obj = table[key];
+        // std::cout << "key: " << key << std::endl;
+        // std::cout.flush();
+        //  if (obj){
+        //    std::cout << "obj->key(): " << obj->key() << std::endl;
+        //    std::cout.flush();
+        //    std::cout << "object exits" << std::endl;
+        //    std::cout.flush();
+        //  }
+        //  for (const auto& cond : condition){
+        //    std::cout << cond.field << " " << cond.op << " " << cond.value <<
+        //    std::endl; std::cout.flush();
+        //  }
         if (obj && this->evalCondition(*obj)) {
           if (this->keyValue.empty()) {
             obj->get(this->fieldId) = this->fieldValue;
@@ -66,6 +81,10 @@ QueryResult::Ptr UpdateQuery::execute() {
         }
       }
     }
+    // else{
+    //   printf("Come into else.\n");
+    // }
+
     return std::make_unique<RecordCountResult>(counter);
   } catch (const TableNameNotFound &e) {
     return std::make_unique<ErrorMsgResult>(qname, this->targetTable,

@@ -1,12 +1,15 @@
 #include "QueryManager.h"
 
 #include <algorithm>
+#include <fstream>
 #include <future>
 #include <iostream>
 #include <queue>
 #include <string>
 #include <unordered_map>
 #include <utility>
+
+#include "management/ListenQuery.h"
 
 void QueryManager::processResult(std::future<QueryResult::Ptr> *future) {
   auto result = future->get();
@@ -77,13 +80,32 @@ void QueryManager::executeLoad(Query::Ptr &&query) {
   writeToTable[tableName] = backQueryID;
 }
 
-void QueryManager::executeQuit() {
+void QueryManager::executeListen(Query::Ptr &&query) {
+  auto listenQuery = dynamic_cast<ListenQuery *>(query.get());
+  if (listenQuery) {
+    auto fileToListen = listenQuery->get_file_to_listen();
+    std::ifstream new_fin;
+    new_fin.open(fileToListen);
+    if (!new_fin.is_open()) {
+      listenQuery->fail();
+      std::cerr << "Error: could not open " << fileToListen << std::endl;
+    } else {
+      in->rdbuf(new_fin.rdbuf());
+    }
+    query->execute();
+  } else {
+    std::cerr << "Invalid query type for executeListen\n";
+  }
+}
+
+void QueryManager::executeQuit(Query::Ptr &&query) {
   while (!resultQueue.empty()) {
     processResult(&resultQueue.front());
     resultQueue.pop();
   }
   std::cout.flush();
   std::cerr.flush();
+  query->execute();
 }
 
 void QueryManager::execute(Query::Ptr &&query) {
@@ -94,7 +116,9 @@ void QueryManager::execute(Query::Ptr &&query) {
     executeWrite(std::move(query));
   } else if (type == QueryType::LOAD) {
     executeLoad(std::move(query));
+  } else if (type == QueryType::LISTEN) {
+    executeListen(std::move(query));
   } else if (type == QueryType::QUIT) {
-    executeQuit();
+    executeQuit(std::move(query));
   }
 }

@@ -42,6 +42,8 @@ set(SOURCE_FILES
     query/management/CopyTableQuery.cpp
     query/management/TruncateTableQuery.h
     query/management/TruncateTableQuery.cpp
+    query/management/ListenQuery.h
+    query/management/ListenQuery.cpp
     query/data/InsertQuery.h
     query/data/InsertQuery.cpp
     query/data/MaxQuery.h
