@@ -57,14 +57,11 @@ QueryResult::Ptr DeleteQuery::execute() {
 #ifdef SHOW_TIME
       auto start = std::chrono::high_resolution_clock::now();
 #endif
+      std::vector<bool> delete_flag(table.size(), false);
 
       std::vector<std::future<void>> futures;
       auto thread_num = std::thread::hardware_concurrency();
       auto chunk_size = static_cast<unsigned int>(table.size()) / thread_num;
-
-      std::vector<bool> delete_flag;
-      delete_flag.reserve(table.size());
-      delete_flag.assign(table.size(), false);
 
       for (unsigned int i = 0; i < thread_num; i++) {
         auto begin = table.begin() + static_cast<int>(i * chunk_size);

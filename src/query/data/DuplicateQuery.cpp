@@ -19,6 +19,7 @@ QueryResult::Ptr DuplicateQuery::execute() {
     auto &table = db[this->targetTable];
     auto result = initCondition(table);
     if (result.second) {
+#ifdef SINGLE_THREAD
       std::vector<long> duplicate_indices;
       for (auto it = table.begin(); it != table.end(); ++it) {
         if (this->evalCondition(*it)) {
@@ -33,6 +34,34 @@ QueryResult::Ptr DuplicateQuery::execute() {
       for (long &duplicate_index : duplicate_indices) {
         table.DuplicateRow(static_cast<size_t>(duplicate_index));
       }
+#else
+      std::vector<bool> duplicate_flags(table.size(), false);
+
+      std::vector<std::future<void>> futures;
+      auto thread_num = std::thread::hardware_concurrency();
+      auto chunk_size = static_cast<unsigned int>(table.size()) / thread_num;
+
+      for (unsigned int i = 0; i < thread_num; i++) {
+        auto begin = table.begin() + static_cast<int>(i * chunk_size);
+        auto end = (i == thread_num - 1) ? table.end()
+                                         : begin + static_cast<int>(chunk_size);
+        auto offset = static_cast<size_t>(begin - table.begin());
+        futures.push_back(std::async(
+            std::launch::async, [offset, begin, end, &duplicate_flags, this] {
+              for (auto it = begin; it != end; it++) {
+                if (this->evalCondition(*it)) {
+                  duplicate_flags[offset + static_cast<size_t>(it - begin)] =
+                      true;
+                }
+              }
+            }));
+      }
+      for (auto &f : futures) {
+        f.get();
+      }
+
+      counter = table.DuplicateRows(duplicate_flags);
+#endif
     }
     return std::make_unique<RecordCountResult>(counter);
   } catch (const TableNameNotFound &e) {

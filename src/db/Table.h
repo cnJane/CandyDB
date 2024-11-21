@@ -410,6 +410,8 @@ public:
     this->keyMap.emplace(new_key, this->data.size());
     this->data.emplace_back(new_key, data[index].datum);
   }
+
+  SizeType DuplicateRows(const std::vector<bool> &duplicate_flags);
 };
 
 std::ostream &operator<<(std::ostream &os, const Table &table);
