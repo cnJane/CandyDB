@@ -11,6 +11,70 @@
 
 #include "management/ListenQuery.h"
 
+
+// auto detect if threadLimit is 0
+inline ThreadPool::ThreadPool(size_t threadLimit) : stop(false) {
+  if (threadLimit == 0) {
+    threadLimit = std::thread::hardware_concurrency();
+  } 
+  for (size_t i = 0; i < threadLimit; ++i) {
+      threads.emplace_back([this](std::stop_token stop_token) {
+          work(stop_token);
+      });
+  } 
+}
+
+void ThreadPool::work(std::stop_token stop_token) {
+  while (!stop_token.stop_requested()) {
+    std::function<void()> task;
+    {
+      std::unique_lock<std::mutex> lock(queue_mutex);
+      condition.wait(lock, [this] { 
+        return stop || !tasks.empty(); 
+      });
+      if (stop && tasks.empty())
+          return;
+      task = std::move(tasks.front());
+      tasks.pop();
+    }
+    task();
+  }
+}
+
+// add new work item to the pool
+template<class F, class... Args>
+auto ThreadPool::enqueue(F&& f, Args&&... args) -> std::future<decltype(f(args...))> {
+  using return_type = decltype(f(args...));
+
+  auto task = std::make_shared<std::packaged_task<return_type ()>>(
+      std::bind(std::forward<F>(f), std::forward<Args>(args)...)
+  );
+
+  {
+    std::lock_guard<std::mutex> lock(queue_mutex);
+    if (stop) {
+      throw std::runtime_error("ThreadPool stopped");
+    }
+    tasks.emplace([task]() { 
+      (*task)(); 
+    });
+  }
+
+  condition.notify_one();
+  return task->get_future();
+}
+
+// the destructor joins all threads
+inline ThreadPool::~ThreadPool() {
+  {
+    std::unique_lock<std::mutex> lock(queue_mutex);
+    stop = true;
+  }
+  condition.notify_all();
+  threads.clear(); // nice feature of jthread
+}
+
+
 void QueryManager::processResult(std::future<QueryResult::Ptr> *future) {
   auto result = future->get();
   std::cout << ++counter << "\n";
@@ -34,15 +98,14 @@ void QueryManager::executeRead(Query::Ptr &&query) {
   auto frontQueryID = backQueryID + 1 - resultQueue.size();
   auto latestLoad = writeToTable[tableName];
   while (frontQueryID <= latestLoad ||
-         backQueryID - frontQueryID + 1 > maxConcurrentQuery) {
+         backQueryID - frontQueryID + 1 > numThreads) {
     processResult(&resultQueue.front());
     resultQueue.pop();
     frontQueryID++;
   }
   ++backQueryID;
-  resultQueue.push(std::async(std::launch::async, [query = std::move(query)]() {
-    return query->execute();
-  }));
+  resultQueue.push(
+      std::async([query = std::move(query)]() { return query->execute(); }));
   readOnTable[tableName] = backQueryID;
 }
 
@@ -53,30 +116,28 @@ void QueryManager::executeWrite(Query::Ptr &&query) {
   auto latestRead = readOnTable[tableName];
   auto latestToProcess = std::max(latestLoad, latestRead);
   while (frontQueryID <= latestToProcess ||
-         backQueryID - frontQueryID + 1 > maxConcurrentQuery) {
+         backQueryID - frontQueryID + 1 > numThreads) {
     processResult(&resultQueue.front());
     resultQueue.pop();
     frontQueryID++;
   }
   ++backQueryID;
-  resultQueue.push(std::async(std::launch::async, [query = std::move(query)]() {
-    return query->execute();
-  }));
+  resultQueue.push(
+      std::async([query = std::move(query)]() { return query->execute(); }));
   writeToTable[tableName] = backQueryID;
 }
 
 void QueryManager::executeLoad(Query::Ptr &&query) {
   auto tableName = query->getTargetTable();
   auto frontQueryID = backQueryID + 1 - resultQueue.size();
-  while (backQueryID - frontQueryID + 1 > maxConcurrentQuery) {
+  while (backQueryID - frontQueryID + 1 > numThreads) {
     processResult(&resultQueue.front());
     resultQueue.pop();
     frontQueryID++;
   }
   ++backQueryID;
-  resultQueue.push(std::async(std::launch::async, [query = std::move(query)]() {
-    return query->execute();
-  }));
+  resultQueue.push(
+      std::async([query = std::move(query)]() { return query->execute(); }));
   writeToTable[tableName] = backQueryID;
 }
 
@@ -109,6 +170,23 @@ void QueryManager::executeQuit(Query::Ptr &&query) {
 }
 
 void QueryManager::execute(Query::Ptr &&query) {
+  auto result = query->execute();
+  std::cout << ++counter << "\n";
+  if (result->success()) {
+    if (result->display()) {
+      std::cout << *result;
+    } else {
+#ifndef NDEBUG
+      std::cout.flush();
+      std::cerr << *result;
+#endif
+    }
+  } else {
+    std::cout.flush();
+    std::cerr << "QUERY FAILED:\n\t" << *result;
+  }
+  return;
+  // 
   auto type = query->getQueryType();
   if (type == QueryType::READ) {
     executeRead(std::move(query));

@@ -298,11 +298,10 @@ public:
       size_t start = i * rowsPerThread;
       size_t end =
           (i == (size_t)numThreads - 1) ? totalRows : (i + 1) * rowsPerThread;
-      futures.push_back(
-          std::async(std::launch::async, [this, &origin, start, end]() {
-            std::memcpy(&data[start], &origin.data[start],
-                        (end - start) * sizeof(Datum));
-          }));
+      futures.push_back(std::async([this, &origin, start, end]() {
+        std::memcpy(&data[start], &origin.data[start],
+                    (end - start) * sizeof(Datum));
+      }));
     }
 
     for (auto &t : futures) {
