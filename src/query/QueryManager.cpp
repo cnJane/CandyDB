@@ -94,51 +94,21 @@ void QueryManager::processResult(std::future<QueryResult::Ptr> *future) {
 }
 
 void QueryManager::executeRead(Query::Ptr &&query) {
-  auto tableName = query->getTargetTable();
-  auto frontQueryID = backQueryID + 1 - resultQueue.size();
-  auto latestLoad = writeToTable[tableName];
-  while (frontQueryID <= latestLoad ||
-         backQueryID - frontQueryID + 1 > numThreads) {
-    processResult(&resultQueue.front());
-    resultQueue.pop();
-    frontQueryID++;
-  }
-  ++backQueryID;
-  resultQueue.push(
-      std::async([query = std::move(query)]() { return query->execute(); }));
-  readOnTable[tableName] = backQueryID;
+  resultQueue.push(threadPool->enqueue([query=std::move(query)] {
+    return query->execute();
+  }));
 }
 
 void QueryManager::executeWrite(Query::Ptr &&query) {
-  auto tableName = query->getTargetTable();
-  auto frontQueryID = backQueryID + 1 - resultQueue.size();
-  auto latestLoad = writeToTable[tableName];
-  auto latestRead = readOnTable[tableName];
-  auto latestToProcess = std::max(latestLoad, latestRead);
-  while (frontQueryID <= latestToProcess ||
-         backQueryID - frontQueryID + 1 > numThreads) {
-    processResult(&resultQueue.front());
-    resultQueue.pop();
-    frontQueryID++;
-  }
-  ++backQueryID;
-  resultQueue.push(
-      std::async([query = std::move(query)]() { return query->execute(); }));
-  writeToTable[tableName] = backQueryID;
+  resultQueue.push(threadPool->enqueue([query=std::move(query)] {
+    return query->execute();
+  }));
 }
 
 void QueryManager::executeLoad(Query::Ptr &&query) {
-  auto tableName = query->getTargetTable();
-  auto frontQueryID = backQueryID + 1 - resultQueue.size();
-  while (backQueryID - frontQueryID + 1 > numThreads) {
-    processResult(&resultQueue.front());
-    resultQueue.pop();
-    frontQueryID++;
-  }
-  ++backQueryID;
-  resultQueue.push(
-      std::async([query = std::move(query)]() { return query->execute(); }));
-  writeToTable[tableName] = backQueryID;
+  resultQueue.push(threadPool->enqueue([query=std::move(query)] {
+    return query->execute();
+  }));
 }
 
 void QueryManager::executeListen(Query::Ptr &&query) {
@@ -160,6 +130,7 @@ void QueryManager::executeListen(Query::Ptr &&query) {
 }
 
 void QueryManager::executeQuit(Query::Ptr &&query) {
+  threadPool->~ThreadPool();
   while (!resultQueue.empty()) {
     processResult(&resultQueue.front());
     resultQueue.pop();
@@ -169,24 +140,12 @@ void QueryManager::executeQuit(Query::Ptr &&query) {
   query->execute();
 }
 
-void QueryManager::execute(Query::Ptr &&query) {
-  auto result = query->execute();
-  std::cout << ++counter << "\n";
-  if (result->success()) {
-    if (result->display()) {
-      std::cout << *result;
-    } else {
-#ifndef NDEBUG
-      std::cout.flush();
-      std::cerr << *result;
-#endif
-    }
-  } else {
-    std::cout.flush();
-    std::cerr << "QUERY FAILED:\n\t" << *result;
+void QueryManager::execute(const std::string &queryStr) {
+  if (resultQueue.size() > result_size_limit) {
+    processResult(&resultQueue.front());
+    resultQueue.pop();
   }
-  return;
-  // 
+  Query::Ptr query = parser->parseQuery(queryStr);
   auto type = query->getQueryType();
   if (type == QueryType::READ) {
     executeRead(std::move(query));
@@ -199,4 +158,19 @@ void QueryManager::execute(Query::Ptr &&query) {
   } else if (type == QueryType::QUIT) {
     executeQuit(std::move(query));
   }
+//   auto result = query->execute();
+//   std::cout << ++counter << "\n";
+//   if (result->success()) {
+//     if (result->display()) {
+//       std::cout << *result;
+//     } else {
+// #ifndef NDEBUG
+//       std::cout.flush();
+//       std::cerr << *result;
+// #endif
+//     }
+//   } else {
+//     std::cout.flush();
+//     std::cerr << "QUERY FAILED:\n\t" << *result;
+//   }
 }

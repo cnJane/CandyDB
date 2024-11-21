@@ -2,12 +2,14 @@
 #define PROJECT_QUERYMANAGER_H
 
 #include "Query.h"
+
 #include <future>
 #include <queue>
 #include <string>
 #include <thread>
 #include <unordered_map>
 
+#include "./QueryParser.h"
 
 class ThreadPool {
 public:
@@ -28,13 +30,12 @@ private:
 
 
 class QueryManager {
-  std::istream *in;                                     // for LISTEN
-  std::unordered_map<std::string, size_t> writeToTable; // LOAD is also write
-  std::unordered_map<std::string, size_t> readOnTable;
-  size_t numThreads;
+  QueryParser *parser;
+  std::istream *in;      // for LISTEN
 //   size_t curThreads = 0;
+  ThreadPool* threadPool;
+  size_t result_size_limit;
   size_t counter = 0;
-  size_t backQueryID = 0;
   std::queue<std::future<QueryResult::Ptr>> resultQueue;
   void executeRead(Query::Ptr &&query);
   void executeWrite(Query::Ptr &&query);
@@ -44,10 +45,10 @@ class QueryManager {
   void processResult(std::future<QueryResult::Ptr> *future);
 
 public:
-  explicit QueryManager(size_t numThreads, std::istream *in)
-      : in(in), numThreads(numThreads) {}
+  explicit QueryManager(size_t result_size_limit, std::istream *in, QueryParser *parser, ThreadPool* threadPool)
+      : result_size_limit(result_size_limit), in(in), parser(parser), threadPool(threadPool) {}
 
-  void execute(Query::Ptr &&query);
+  void execute(const std::string& queryStr);
 };
 
 #endif // PROJECT_QUERYMANAGER_H

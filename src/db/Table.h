@@ -48,6 +48,9 @@ public:
   static constexpr const ValueType ValueTypeMin =
       std::numeric_limits<ValueType>::min();
   typedef size_t SizeType;
+  std::mutex write_mutex;
+  std::atomic<int> read_count = 0;
+  std::condition_variable read_cv; // write will wait on it
 
 private:
   /** A row in the table */
