@@ -116,7 +116,7 @@ void QueryManager::execute(Query::Ptr &&query) {
   } else if (type == QueryType::LOAD) {
     executeLoad(std::move(query));
   } else if (type == QueryType::LISTEN) {
-
+    executeListen(std::move(query));
   } else if (type == QueryType::QUIT) {
     executeQuit();
   }

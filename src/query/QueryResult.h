@@ -79,13 +79,13 @@ class SuccessMsgResult : public SucceededQueryResult {
 public:
   bool display() override { return disp; }
 
-
-  explicit SuccessMsgResult(const int number, bool display=true) {
+  explicit SuccessMsgResult(const int number, bool display = true) {
     this->msg = R"(ANSWER = ?)"_f % number;
     this->disp = display;
   }
 
-  explicit SuccessMsgResult(const std::vector<int> &results, bool display=true) {
+  explicit SuccessMsgResult(const std::vector<int> &results,
+                            bool display = true) {
     std::stringstream ss;
     ss << "ANSWER = ( ";
     for (auto result : results) {
@@ -96,7 +96,8 @@ public:
     this->disp = display;
   }
 
-  explicit SuccessMsgResult(const std::string &msg, bool display=true) : msg(msg), disp(display) {}
+  explicit SuccessMsgResult(const std::string &msg, bool display = true)
+      : msg(msg), disp(display) {}
 
   explicit SuccessMsgResult(const char *qname) {
     this->msg = R"(Query "?" success.)"_f % qname;

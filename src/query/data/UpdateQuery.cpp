@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <future>
+#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
