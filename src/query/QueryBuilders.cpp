@@ -26,6 +26,7 @@
 #include "management/DropTableQuery.h"
 #include "management/DumpTableQuery.h"
 #include "management/ListTableQuery.h"
+#include "management/ListenQuery.h"
 #include "management/LoadTableQuery.h"
 #include "management/PrintTableQuery.h"
 #include "management/QuitQuery.h"
@@ -156,6 +157,10 @@ Query::Ptr ComplexQueryBuilder::tryExtractQuery(TokenizedQueryString *query) {
     return this->nextBuilder->tryExtractQuery(query);
   }
   std::string const operation = query->token.front();
+  // I know LISTEN is not a ComplexQuery, but we need to extract the file path
+  if (operation == "LISTEN")
+    return std::make_unique<ListenQuery>(this->targetTable,
+                                         this->operandToken.front());
   if (operation == "INSERT")
     return std::make_unique<InsertQuery>(this->targetTable, this->operandToken,
                                          this->conditionToken);
