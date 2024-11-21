@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "management/ListenQuery.h"
+#include "../db/Database.h"
 
 
 // auto detect if threadLimit is 0
@@ -95,12 +96,21 @@ void QueryManager::processResult(std::future<QueryResult::Ptr> *future) {
 
 void QueryManager::executeRead(Query::Ptr &&query) {
   resultQueue.push(threadPool->enqueue([query=std::move(query)] {
-    return query->execute();
+    auto tableName = query->getTargetTable();
+    auto& db = Database::getInstance();
+    auto& table = db[tableName];
+    table.lock_read();
+    auto result = query->execute();
+    table.unlock_read();
+    return result;
   }));
 }
 
 void QueryManager::executeWrite(Query::Ptr &&query) {
   resultQueue.push(threadPool->enqueue([query=std::move(query)] {
+    auto tableName = query->getTargetTable();
+    auto& db = Database::getInstance();
+    auto& table = db[tableName];
     return query->execute();
   }));
 }
