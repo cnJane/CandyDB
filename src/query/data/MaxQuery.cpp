@@ -66,7 +66,8 @@ QueryResult::Ptr MaxQuery::execute() {
       }
       return std::make_unique<SuccessMsgResult>(maxVals);
     }
-    return std::make_unique<SuccessMsgResult>(std::vector<Table::ValueType>());
+    return std::make_unique<NullQueryResult>();
+    ;
   } catch (const TableNameNotFound &e) {
     return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
                                             "No such table."s);
