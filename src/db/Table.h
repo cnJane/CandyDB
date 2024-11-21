@@ -405,11 +405,9 @@ public:
 
   SizeType DeleteRows(const std::vector<bool> &delete_flag);
 
-  void DuplicateRow(size_t index) {
-    auto new_key = data[index].key + "_copy";
-    this->keyMap.emplace(new_key, this->data.size());
-    this->data.emplace_back(new_key, data[index].datum);
-  }
+  void DuplicateRow(size_t index);
+
+  SizeType DuplicateRows(const std::vector<bool> &duplicate_flags);
 };
 
 std::ostream &operator<<(std::ostream &os, const Table &table);
