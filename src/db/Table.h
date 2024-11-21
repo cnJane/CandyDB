@@ -48,11 +48,16 @@ public:
   static constexpr const ValueType ValueTypeMin =
       std::numeric_limits<ValueType>::min();
   typedef size_t SizeType;
-  std::mutex write_mutex;
-  std::atomic<int> read_count = 0;
-  std::condition_variable read_cv; // write will wait on it
+  void lock_read();
+  void unlock_read();
+  void lock_write();
+  void unlock_write();
 
 private:
+  std::mutex write_mutex;
+  std::mutex access_mutex;
+  size_t read_count = 0;
+  std::condition_variable read_cv; // write will wait on it
   /** A row in the table */
   struct Datum {
     /** Unique key of this datum */

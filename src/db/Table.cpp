@@ -10,6 +10,30 @@
 
 #include "Database.h"
 
+void Table::lock_read() {
+  std::lock_guard<std::mutex> lock(access_mutex);
+  ++read_count;
+}
+
+void Table::unlock_read() {
+  std::lock_guard<std::mutex> lock(access_mutex);
+  if (--read_count == 0) {
+    read_cv.notify_one();
+  }
+}
+
+void Table::lock_write() {
+  std::unique_lock<std::mutex> lock(access_mutex);
+  write_mutex.lock();
+  read_cv.wait(lock, [this] { 
+    return read_count == 0; 
+  });
+}
+
+void Table::unlock_write() {
+  write_mutex.unlock();
+}
+
 Table::FieldIndex
 Table::getFieldIndex(const Table::FieldNameType &field) const {
   try {
