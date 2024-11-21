@@ -89,6 +89,12 @@ Table::SizeType Table::DeleteRows(const std::vector<bool> &delete_flag) {
   return counter;
 }
 
+void Table::DuplicateRow(size_t index) {
+  auto new_key = data[index].key + "_copy";
+  this->keyMap.emplace(new_key, this->data.size());
+  this->data.emplace_back(new_key, data[index].datum);
+}
+
 Table::SizeType Table::DuplicateRows(const std::vector<bool> &duplicate_flags) {
   Table::SizeType counter = 0;
   for (auto it : duplicate_flags) {
