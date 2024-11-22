@@ -21,12 +21,21 @@ Table::getFieldIndex(const Table::FieldNameType &field) const {
 
 void Table::insertByIndex(const KeyType &key, std::vector<ValueType> &&data) {
   if (this->keyMap.find(key) != this->keyMap.end()) {
-    std::string const err = "In Table \"" + this->tableName + "\" : Key \"" +
-                            key + "\" already exists!";
-    throw ConflictingKey(err);
+    // WARNING: Not tested
+    // When the key is found, overwrite if it is deleted
+    if (this->deleted[this->keyMap[key]]) {
+      this->deleted[this->keyMap[key]] = false;
+      this->data[this->keyMap[key]].datum = std::move(data);
+      return;
+    } else {
+      std::string const err = "In Table \"" + this->tableName + "\" : Key \"" +
+                              key + "\" already exists!";
+      throw ConflictingKey(err);
+    }
   }
   this->keyMap.emplace(key, this->data.size());
   this->data.emplace_back(key, data);
+  this->deleted.emplace_back(false);
 }
 
 Table::Object::Ptr Table::operator[](const Table::KeyType &key) {
@@ -66,29 +75,25 @@ std::ostream &operator<<(std::ostream &os, const Table &table) {
   buffer << "\n";
   auto numFields = table.fields.size();
   for (const auto &datum : table.data) {
-    buffer << std::setw(width) << datum.key;
-    for (decltype(numFields) i = 0; i < numFields; ++i) {
-      buffer << std::setw(width) << datum.datum[i];
+    if (!table.deleted[static_cast<size_t>(&datum - &table.data[0])]) {
+      buffer << std::setw(width) << datum.key;
+      for (decltype(numFields) i = 0; i < numFields; ++i) {
+        buffer << std::setw(width) << datum.datum[i];
+      }
+      buffer << "\n";
     }
-    buffer << "\n";
   }
   return os << buffer.str();
 }
 
 Table::SizeType Table::DeleteRows(const std::vector<bool> &delete_flag) {
   Table::SizeType counter = 0;
-  std::vector<Datum> new_data;
-  std::unordered_map<KeyType, SizeType> new_keyMap;
   for (size_t i = 0; i < delete_flag.size(); i++) {
-    if (!delete_flag[i]) {
-      new_keyMap.emplace(data[i].key, new_data.size());
-      new_data.emplace_back(data[i]);
-    } else {
+    if (delete_flag[i]) {
+      deleted[i] = true;
       counter++;
     }
   }
-  data = std::move(new_data);
-  keyMap = std::move(new_keyMap);
   return counter;
 }
 

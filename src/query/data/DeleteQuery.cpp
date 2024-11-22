@@ -68,10 +68,13 @@ QueryResult::Ptr DeleteQuery::execute() {
         auto end = (i == thread_num - 1) ? table.end()
                                          : begin + static_cast<int>(chunk_size);
         auto offset = static_cast<size_t>(begin - table.begin());
-        futures.push_back(std::async(
-            std::launch::async, [offset, begin, end, &delete_flag, this] {
+        futures.push_back(
+            std::async(std::launch::async, [offset, begin, end, &delete_flag,
+                                            &table, this] {
               for (auto it = begin; it != end; it++) {
-                if (this->evalCondition(*it)) {
+                // Delete only if the entry is not already marked as deleted
+                if (this->evalCondition(*it) &&
+                    !table.isDeleted(static_cast<size_t>(it - table.begin()))) {
                   delete_flag[offset + static_cast<size_t>(it - begin)] = true;
                 }
               }
