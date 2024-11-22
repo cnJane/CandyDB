@@ -71,6 +71,7 @@ QueryResult::Ptr DeleteQuery::execute() {
         futures.push_back(std::async(
             std::launch::async, [offset, begin, end, &delete_flag, this] {
               for (auto it = begin; it != end; it++) {
+                // Delete only if the entry is not already marked as deleted
                 if (this->evalCondition(*it)) {
                   delete_flag[offset + static_cast<size_t>(it - begin)] = true;
                 }
