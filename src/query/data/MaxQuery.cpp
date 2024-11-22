@@ -26,7 +26,7 @@ QueryResult::Ptr MaxQuery::execute() {
       auto numFields = this->operands.size();
       std::vector<std::future<std::vector<Table::ValueType>>> futures;
       // will be replaced with parsedArgs.threads later. auto detect now
-      auto numThreads = 2;
+      auto numThreads = 2u;
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
       std::vector<Table::FieldIndex> queryIndex(numFields);
       for (size_t i = 0; i < numFields; i++) {

@@ -54,7 +54,7 @@ QueryResult::Ptr UpdateQuery::execute() {
         }
       } else {
         std::vector<std::future<void>> futures;
-        auto numThreads = 2;
+        auto numThreads = 2u;
         auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
         for (unsigned int i = 0; i < numThreads; i++) {
           futures.push_back(
