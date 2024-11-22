@@ -40,7 +40,7 @@ void Table::insertByIndex(const KeyType &key, std::vector<ValueType> &&data) {
 
 Table::Object::Ptr Table::operator[](const Table::KeyType &key) {
   auto it = keyMap.find(key);
-  if (it == keyMap.end()) {
+  if (it == keyMap.end() || deleted[it->second]) {
     // not found
     return nullptr;
   } else {
@@ -53,7 +53,7 @@ Table::Object::Ptr Table::operator[](const Table::KeyType &key) {
 
 Table::ConstObject::Ptr Table::operator[](const Table::KeyType &key) const {
   auto it = keyMap.find(key);
-  if (it == keyMap.end()) {
+  if (it == keyMap.end() || deleted[it->second]) {
     // not found
     return nullptr;
   } else {
