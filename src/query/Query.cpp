@@ -3,6 +3,7 @@
 //
 
 #include "Query.h"
+#include "../db/Database.h"
 #include <cassert>
 #include <unordered_map>
 #include <utility>
@@ -58,6 +59,11 @@ std::pair<std::string, bool> ComplexQuery::initCondition(const Table &table) {
 }
 
 bool ComplexQuery::evalCondition(const Table::Object &object) {
+  auto &db = Database::getInstance();
+  auto &table = db[targetTable];
+  if (table.isDeleted(object.key())) {
+    return false;
+  }
   bool ret = true;
   for (const auto &cond : condition) {
     if (cond.field != "KEY") {

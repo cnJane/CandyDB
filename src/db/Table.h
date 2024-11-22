@@ -416,6 +416,10 @@ public:
   inline bool isDeleted(Iterator it) const {
     return deleted[keyMap.find(it->key())->second];
   }
+
+  inline bool isDeleted(KeyType key) const {
+    return deleted[keyMap.find(key)->second];
+  }
 };
 
 std::ostream &operator<<(std::ostream &os, const Table &table);
