@@ -55,9 +55,11 @@ class QueryManager {
 
 public:
   explicit QueryManager(size_t result_size_limit, std::istream *in, QueryParser *parser)
-      : result_size_limit(result_size_limit), in(in), parser(parser) {}
+      : parser(parser), in(in), result_size_limit(result_size_limit) {}
 
   void execute(const std::string& queryStr);
 };
+
+
 
 #endif // PROJECT_QUERYMANAGER_H

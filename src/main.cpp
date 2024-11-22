@@ -104,8 +104,8 @@ int main(int argc, char *argv[]) {
   p.registerQueryBuilder(std::make_unique<QueryBuilder(Debug)>());
   p.registerQueryBuilder(std::make_unique<QueryBuilder(ManageTable)>());
   p.registerQueryBuilder(std::make_unique<QueryBuilder(Complex)>());
-  
-  ThreadPool::init(parsedArgs.threads);
+
+  ThreadPool::init(static_cast<size_t>(parsedArgs.threads));
   QueryManager qm(static_cast<size_t>(parsedArgs.threads) << 1, &is, &p);
   while (is) {
     try {
