@@ -24,15 +24,12 @@ void Table::unlock_read() {
 
 void Table::lock_write() {
   std::unique_lock<std::mutex> lock(access_mutex);
-  write_mutex.lock();
   read_cv.wait(lock, [this] { 
     return read_count == 0; 
   });
 }
 
-void Table::unlock_write() {
-  write_mutex.unlock();
-}
+void Table::unlock_write() {}
 
 Table::FieldIndex
 Table::getFieldIndex(const Table::FieldNameType &field) const {

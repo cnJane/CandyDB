@@ -13,13 +13,22 @@
 
 class ThreadPool {
 public:
-  ThreadPool(size_t threadLimit);
+  // should be called before any other function if want to specify threadLimit
+  static void init(size_t threadLimit);
+  static ThreadPool& getInstance();
+  ThreadPool() = default;
+  template <class F, class... Args>
+  auto enqueue(F &&f, Args &&...args) -> std::future<decltype(f(args...))>;
+
   template<class F, class... Args>
-  auto enqueue(F&& f, Args&&... args) -> std::future<decltype(f(args...))>;
+  auto enqueue_subtask(F&& f, Args&&... args) -> std::future<decltype(f(args...))>;
+  ThreadPool(const ThreadPool&) = delete;
+  ThreadPool& operator=(const ThreadPool&) = delete;
   ~ThreadPool();
 private:
+  static std::unique_ptr<ThreadPool> instance;
   void work(std::stop_token stop_token);
-
+  std::queue<std::function<void()>> subtasks;
   std::queue<std::function<void()>> tasks;
   std::vector<std::jthread> threads;
   std::mutex queue_mutex;
@@ -33,7 +42,6 @@ class QueryManager {
   QueryParser *parser;
   std::istream *in;      // for LISTEN
 //   size_t curThreads = 0;
-  ThreadPool* threadPool;
   size_t result_size_limit;
   size_t counter = 0;
   std::queue<std::future<QueryResult::Ptr>> resultQueue;
@@ -43,10 +51,11 @@ class QueryManager {
   void executeQuit(Query::Ptr &&query);
   void executeListen(Query::Ptr &&query);
   void processResult(std::future<QueryResult::Ptr> *future);
+  std::unordered_map<std::string, std::mutex> table_write;
 
 public:
-  explicit QueryManager(size_t result_size_limit, std::istream *in, QueryParser *parser, ThreadPool* threadPool)
-      : result_size_limit(result_size_limit), in(in), parser(parser), threadPool(threadPool) {}
+  explicit QueryManager(size_t result_size_limit, std::istream *in, QueryParser *parser)
+      : result_size_limit(result_size_limit), in(in), parser(parser) {}
 
   void execute(const std::string& queryStr);
 };
