@@ -54,7 +54,7 @@ public:
   void unlock_write();
 
 private:
-  std::mutex write_mutex;
+  // std::mutex write_mutex; // dealt with in main thread
   std::mutex access_mutex;
   size_t read_count = 0;
   std::condition_variable read_cv; // write will wait on it
