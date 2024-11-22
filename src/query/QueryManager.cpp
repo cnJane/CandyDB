@@ -74,7 +74,7 @@ auto ThreadPool::enqueue(F&& f, Args&&... args) -> std::future<decltype(f(args..
   using return_type = decltype(f(args...));
 
   auto task = std::make_shared<std::packaged_task<return_type ()>>(
-    [args = std::make_tuple(std::forward<Args>(args)...), &f]() {
+    [args = std::make_tuple(std::forward<Args>(args)...), f = std::move(f)]() {
       return std::apply(f, args);
     }
   );
@@ -98,7 +98,7 @@ auto ThreadPool::enqueue_subtask(F&& f, Args&&... args) -> std::future<decltype(
   using return_type = decltype(f(args...));
 
   auto task = std::make_shared<std::packaged_task<return_type ()>>(
-    [args = std::make_tuple(std::forward<Args>(args)...), &f]() {
+    [args = std::make_tuple(std::forward<Args>(args)...), f = std::move(f)]() {
       return std::apply(f, args);
     }
   );
@@ -210,8 +210,6 @@ void QueryManager::executeListen(Query::Ptr &&query) {
 }
 
 void QueryManager::executeQuit(Query::Ptr &&query) {
-  auto& threadPool = ThreadPool::getInstance();
-  threadPool.~ThreadPool();
   while (!resultQueue.empty()) {
     processResult(&resultQueue.front());
     resultQueue.pop();
