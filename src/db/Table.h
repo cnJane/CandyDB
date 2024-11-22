@@ -413,7 +413,9 @@ public:
 
   SizeType DuplicateRows(const std::vector<bool> &duplicate_flags);
 
-  inline bool isDeleted(size_t index) const { return deleted[index]; }
+  inline bool isDeleted(Iterator it) const {
+    return deleted[keyMap.find(it->key())->second];
+  }
 };
 
 std::ostream &operator<<(std::ostream &os, const Table &table);

@@ -73,8 +73,7 @@ QueryResult::Ptr DeleteQuery::execute() {
                                             &table, this] {
               for (auto it = begin; it != end; it++) {
                 // Delete only if the entry is not already marked as deleted
-                if (this->evalCondition(*it) &&
-                    !table.isDeleted(static_cast<size_t>(it - table.begin()))) {
+                if (this->evalCondition(*it) && !table.isDeleted(it)) {
                   delete_flag[offset + static_cast<size_t>(it - begin)] = true;
                 }
               }
