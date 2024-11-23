@@ -11,8 +11,8 @@
 #include <vector>
 
 #include "../../db/Database.h"
-#include "../QueryResult.h"
 #include "../QueryManager.h"
+#include "../QueryResult.h"
 
 QueryResult::Ptr InsertQuery::execute() {
   using std::literals::string_literals::operator""s;

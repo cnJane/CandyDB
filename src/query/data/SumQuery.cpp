@@ -60,7 +60,8 @@ QueryResult::Ptr SumQuery::execute() {
       }
       return std::make_unique<SuccessMsgResult>(sumVals);
     }
-    return std::make_unique<SuccessMsgResult>(std::vector<Table::ValueType>(numFields));
+    return std::make_unique<SuccessMsgResult>(
+        std::vector<Table::ValueType>(numFields));
   } catch (const TableNameNotFound &e) {
     return std::make_unique<ErrorMsgResult>(qname, this->targetTable,
                                             "No such table."s);

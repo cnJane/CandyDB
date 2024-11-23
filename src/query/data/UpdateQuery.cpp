@@ -55,13 +55,12 @@ QueryResult::Ptr UpdateQuery::execute() {
         }
       } else {
         std::vector<std::future<void>> futures;
-        auto& threadPool = ThreadPool::getInstance();
+        auto &threadPool = ThreadPool::getInstance();
         auto numThreads = SUBTASK_LIMIT;
         auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
         for (unsigned int i = 0; i < numThreads; i++) {
-          futures.push_back(
-              threadPool.enqueue_subtask([&table, i, numThreads, chunkSize,
-                                              this, &counter] {
+          futures.push_back(threadPool.enqueue_subtask(
+              [&table, i, numThreads, chunkSize, this, &counter] {
                 auto begin = table.begin() + static_cast<int>(i * chunkSize);
                 auto end = (i == numThreads - 1)
                                ? table.end()

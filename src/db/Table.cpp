@@ -24,9 +24,7 @@ void Table::unlock_read() {
 
 void Table::lock_write() {
   std::unique_lock<std::mutex> lock(access_mutex);
-  read_cv.wait(lock, [this] { 
-    return read_count == 0; 
-  });
+  read_cv.wait(lock, [this] { return read_count == 0; });
 }
 
 void Table::unlock_write() {}

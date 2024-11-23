@@ -15,7 +15,15 @@
 #include "../db/Table.h"
 #include "QueryResult.h"
 
-enum class QueryType : std::uint8_t { READ, WRITE, LOAD, NOP, QUIT, LISTEN, COPYTBL };
+enum class QueryType : std::uint8_t {
+  READ,
+  WRITE,
+  LOAD,
+  NOP,
+  QUIT,
+  LISTEN,
+  COPYTBL
+};
 
 struct QueryCondition {
   std::string field;
