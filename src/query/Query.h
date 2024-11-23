@@ -89,6 +89,7 @@ public:
    * @return
    */
   bool evalCondition(const Table::Object &object);
+  bool evalConditionNoDeleteCheck(const Table::Object &object);
 
   // /**
   //  * This function seems have small effect and causes somme bugs

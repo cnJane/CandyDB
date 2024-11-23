@@ -5,6 +5,7 @@
 #ifndef PROJECT_DB_TABLE_H
 #define PROJECT_DB_TABLE_H
 
+#include <cassert>
 #include <cstring>
 #include <future>
 #include <limits>
@@ -98,6 +99,8 @@ private:
   std::vector<Datum> data;
   /** Used to keep the keys unique and provide O(1) access with key */
   std::unordered_map<KeyType, SizeType> keyMap;
+  /** Mark the deleted rows */
+  std::vector<bool> deleted;
 
   /** The name of table */
   std::string tableName;
@@ -282,7 +285,8 @@ public:
    */
   Table(std::string name, const Table &origin)
       : fields(origin.fields), fieldMap(origin.fieldMap), data(origin.data),
-        keyMap(origin.keyMap), tableName(std::move(name)) {}
+        keyMap(origin.keyMap), deleted(origin.deleted),
+        tableName(std::move(name)) {}
 
   /**
    * Copy constructor from another table with multi-thread
@@ -291,7 +295,7 @@ public:
    */
   Table(std::string name, const Table &origin, const unsigned int numThreads)
       : fields(origin.fields), fieldMap(origin.fieldMap), keyMap(origin.keyMap),
-        tableName(std::move(name)) {
+        deleted(origin.deleted), tableName(std::move(name)) {
     size_t totalRows = origin.data.size();
     size_t rowsPerThread = totalRows / (size_t)numThreads;
 
@@ -375,6 +379,7 @@ public:
     auto result = keyMap.size();
     data.clear();
     keyMap.clear();
+    deleted.clear();
     return result;
   }
 
@@ -415,6 +420,17 @@ public:
   void DuplicateRow(size_t index);
 
   SizeType DuplicateRows(const std::vector<bool> &duplicate_flags);
+
+  // TODO: remove asserts
+  inline bool isDeleted(Iterator it) const {
+    assert(keyMap.find(it->key()) != keyMap.end());
+    return deleted[keyMap.find(it->key())->second];
+  }
+
+  inline bool isDeleted(KeyType key) const {
+    assert(keyMap.find(key) != keyMap.end());
+    return deleted[keyMap.find(key)->second];
+  }
 };
 
 std::ostream &operator<<(std::ostream &os, const Table &table);
