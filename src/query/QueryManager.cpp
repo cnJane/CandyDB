@@ -118,9 +118,9 @@ void QueryManager::processResult(std::future<QueryResult::Ptr> *future) {
 void QueryManager::executeRead(Query::Ptr &&query) {
   auto &threadPool = ThreadPool::getInstance();
   auto tableName = query->getTargetTable();
+  std::lock_guard<std::mutex> lock(table_write[tableName]);
   auto &db = Database::getInstance();
   auto &table = db[query->getTargetTable()];
-  std::lock_guard<std::mutex> lock(table_write[tableName]);
   table.lock_read();
   resultQueue.push(threadPool.enqueue([query = std::move(query)] {
     auto &db = Database::getInstance();
@@ -231,6 +231,8 @@ void QueryManager::execute(const std::string &queryStr) {
     executeListen(std::move(query));
   } else if (type == QueryType::QUIT) {
     executeQuit(std::move(query));
+  } else {
+    std::cerr << "Invalid query type\n";
   }
   //   auto result = query->execute();
   //   std::cout << ++counter << "\n";
