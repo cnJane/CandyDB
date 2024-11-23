@@ -5,6 +5,7 @@
 #ifndef PROJECT_DB_TABLE_H
 #define PROJECT_DB_TABLE_H
 
+#include <cassert>
 #include <cstring>
 #include <future>
 #include <limits>
@@ -413,11 +414,14 @@ public:
 
   SizeType DuplicateRows(const std::vector<bool> &duplicate_flags);
 
+  // TODO: remove asserts
   inline bool isDeleted(Iterator it) const {
+    assert(keyMap.find(it->key()) != keyMap.end());
     return deleted[keyMap.find(it->key())->second];
   }
 
   inline bool isDeleted(KeyType key) const {
+    assert(keyMap.find(key) != keyMap.end());
     return deleted[keyMap.find(key)->second];
   }
 };

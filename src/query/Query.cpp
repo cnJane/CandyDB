@@ -61,6 +61,8 @@ std::pair<std::string, bool> ComplexQuery::initCondition(const Table &table) {
 bool ComplexQuery::evalCondition(const Table::Object &object) {
   auto &db = Database::getInstance();
   auto &table = db[targetTable];
+  // evalCondition is only called for objects in the table
+  // So no need to check existence
   if (table.isDeleted(object.key())) {
     return false;
   }

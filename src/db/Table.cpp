@@ -40,7 +40,7 @@ void Table::insertByIndex(const KeyType &key, std::vector<ValueType> &&data) {
 
 Table::Object::Ptr Table::operator[](const Table::KeyType &key) {
   auto it = keyMap.find(key);
-  if (it == keyMap.end() || deleted[it->second]) {
+  if (it == keyMap.end() || (it != keyMap.end() && deleted[it->second])) {
     // not found
     return nullptr;
   } else {
@@ -53,7 +53,7 @@ Table::Object::Ptr Table::operator[](const Table::KeyType &key) {
 
 Table::ConstObject::Ptr Table::operator[](const Table::KeyType &key) const {
   auto it = keyMap.find(key);
-  if (it == keyMap.end() || deleted[it->second]) {
+  if (it == keyMap.end() || (it != keyMap.end() && deleted[it->second])) {
     // not found
     return nullptr;
   } else {
@@ -108,15 +108,16 @@ Table::SizeType Table::DuplicateRows(const std::vector<bool> &duplicate_flags) {
   for (size_t i = 0; i < duplicate_flags.size(); i++) {
     if (duplicate_flags[i]) {
       auto new_key = data[i].key + "_copy";
-      if (this->isDeleted(data[i].key)) {
+      if (this->keyMap.find(new_key) != this->keyMap.end() &&
+          this->isDeleted(new_key)) {
         deleted[keyMap[new_key]] = false;
         data[keyMap[new_key]].datum = data[i].datum;
       } else {
         keyMap.emplace(new_key, data.size());
         data.emplace_back(new_key, data[i].datum);
         deleted.emplace_back(false);
-        counter++;
       }
+      counter++;
     }
   }
   return counter;
