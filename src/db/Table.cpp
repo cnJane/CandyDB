@@ -115,8 +115,8 @@ Table::SizeType Table::DuplicateRows(const std::vector<bool> &duplicate_flags) {
         keyMap.emplace(new_key, data.size());
         data.emplace_back(new_key, data[i].datum);
         deleted.emplace_back(false);
-        counter++;
       }
+      counter++;
     }
   }
   return counter;
