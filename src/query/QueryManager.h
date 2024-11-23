@@ -17,16 +17,18 @@ class ThreadPool {
 public:
   // should be called before any other function if want to specify threadLimit
   static void init(size_t threadLimit);
-  static ThreadPool& getInstance();
+  static ThreadPool &getInstance();
   ThreadPool() = default;
   template <class F, class... Args>
   auto enqueue(F &&f, Args &&...args) -> std::future<decltype(f(args...))>;
 
-  template<class F, class... Args>
-  auto enqueue_subtask(F&& f, Args&&... args) -> std::future<decltype(f(args...))>;
-  ThreadPool(const ThreadPool&) = delete;
-  ThreadPool& operator=(const ThreadPool&) = delete;
+  template <class F, class... Args>
+  auto enqueue_subtask(F &&f,
+                       Args &&...args) -> std::future<decltype(f(args...))>;
+  ThreadPool(const ThreadPool &) = delete;
+  ThreadPool &operator=(const ThreadPool &) = delete;
   ~ThreadPool();
+
 private:
   static std::unique_ptr<ThreadPool> instance;
   void work(std::stop_token stop_token);
@@ -37,13 +39,11 @@ private:
   std::condition_variable_any condition;
   bool stop;
 };
- 
-
 
 class QueryManager {
   QueryParser *parser;
-  std::istream *in;      // for LISTEN
-//   size_t curThreads = 0;
+  std::istream *in; // for LISTEN
+                    //   size_t curThreads = 0;
   size_t result_size_limit;
   size_t counter = 0;
   std::queue<std::future<QueryResult::Ptr>> resultQueue;
@@ -57,30 +57,28 @@ class QueryManager {
   std::unordered_map<std::string, std::mutex> table_write;
 
 public:
-  explicit QueryManager(size_t result_size_limit, std::istream *in, QueryParser *parser)
+  explicit QueryManager(size_t result_size_limit, std::istream *in,
+                        QueryParser *parser)
       : parser(parser), in(in), result_size_limit(result_size_limit) {}
 
-  void execute(const std::string& queryStr);
+  void execute(const std::string &queryStr);
 };
 
-template<class F, class... Args>
-auto ThreadPool::enqueue_subtask(F&& f, Args&&... args) -> std::future<decltype(f(args...))> {
+template <class F, class... Args>
+auto ThreadPool::enqueue_subtask(F &&f, Args &&...args)
+    -> std::future<decltype(f(args...))> {
   using return_type = decltype(f(args...));
 
-  auto task = std::make_shared<std::packaged_task<return_type ()>>(
-    [args = std::make_tuple(std::forward<Args>(args)...), f = std::move(f)]() {
-      return std::apply(f, args);
-    }
-  );
+  auto task = std::make_shared<std::packaged_task<return_type()>>(
+      [args = std::make_tuple(std::forward<Args>(args)...),
+       f = std::move(f)]() { return std::apply(f, args); });
 
   {
     std::lock_guard<std::mutex> lock(queue_mutex);
     if (stop) {
       throw std::runtime_error("ThreadPool stopped");
     }
-    subtasks.emplace([task]() { 
-      (*task)(); 
-    });
+    subtasks.emplace([task]() { (*task)(); });
   }
 
   condition.notify_one();

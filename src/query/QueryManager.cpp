@@ -9,21 +9,20 @@
 #include <unordered_map>
 #include <utility>
 
-#include "management/ListenQuery.h"
-#include "management/CopyTableQuery.h"
 #include "../db/Database.h"
-
+#include "management/CopyTableQuery.h"
+#include "management/ListenQuery.h"
 
 // auto detect if threadLimit is 0
 // inline ThreadPool::ThreadPool(size_t threadLimit) : stop(false) {
 //   if (threadLimit == 0) {
 //     threadLimit = std::thread::hardware_concurrency();
-//   } 
+//   }
 //   for (size_t i = 0; i < threadLimit; ++i) {
 //       threads.emplace_back([this](std::stop_token stop_token) {
 //           work(stop_token);
 //       });
-//   } 
+//   }
 // }
 std::unique_ptr<ThreadPool> ThreadPool::instance = nullptr;
 
@@ -31,16 +30,14 @@ void ThreadPool::init(size_t threadLimit) {
   if (threadLimit == 0) {
     threadLimit = std::thread::hardware_concurrency();
   }
-  auto& instance = getInstance();
+  auto &instance = getInstance();
   for (size_t i = 0; i < threadLimit; ++i) {
-    instance.threads.emplace_back([&instance](std::stop_token stop_token) {
-        instance.work(stop_token);
-    });
+    instance.threads.emplace_back(
+        [&instance](std::stop_token stop_token) { instance.work(stop_token); });
   }
-  
 }
 
-ThreadPool& ThreadPool::getInstance() {
+ThreadPool &ThreadPool::getInstance() {
   if (instance == nullptr) {
     instance = std::make_unique<ThreadPool>();
   }
@@ -52,11 +49,10 @@ void ThreadPool::work(std::stop_token stop_token) {
     std::function<void()> task;
     {
       std::unique_lock<std::mutex> lock(queue_mutex);
-      condition.wait(lock, [this] { 
-        return stop || !subtasks.empty() || !tasks.empty(); 
-      });
+      condition.wait(
+          lock, [this] { return stop || !subtasks.empty() || !tasks.empty(); });
       if (stop && subtasks.empty() && tasks.empty())
-          return;
+        return;
       if (!subtasks.empty()) {
         task = std::move(subtasks.front());
         subtasks.pop();
@@ -70,31 +66,26 @@ void ThreadPool::work(std::stop_token stop_token) {
 }
 
 // add new work item to the pool
-template<class F, class... Args>
-auto ThreadPool::enqueue(F&& f, Args&&... args) -> std::future<decltype(f(args...))> {
+template <class F, class... Args>
+auto ThreadPool::enqueue(F &&f,
+                         Args &&...args) -> std::future<decltype(f(args...))> {
   using return_type = decltype(f(args...));
 
-  auto task = std::make_shared<std::packaged_task<return_type ()>>(
-    [args = std::make_tuple(std::forward<Args>(args)...), f = std::move(f)]() {
-      return std::apply(f, args);
-    }
-  );
+  auto task = std::make_shared<std::packaged_task<return_type()>>(
+      [args = std::make_tuple(std::forward<Args>(args)...),
+       f = std::move(f)]() { return std::apply(f, args); });
 
   {
     std::lock_guard<std::mutex> lock(queue_mutex);
     if (stop) {
       throw std::runtime_error("ThreadPool stopped");
     }
-    tasks.emplace([task]() { 
-      (*task)(); 
-    });
+    tasks.emplace([task]() { (*task)(); });
   }
 
   condition.notify_one();
   return task->get_future();
 }
-
-
 
 // the destructor joins all threads
 inline ThreadPool::~ThreadPool() {
@@ -105,7 +96,6 @@ inline ThreadPool::~ThreadPool() {
   condition.notify_all();
   threads.clear(); // nice feature of jthread
 }
-
 
 void QueryManager::processResult(std::future<QueryResult::Ptr> *future) {
   auto result = future->get();
@@ -126,12 +116,12 @@ void QueryManager::processResult(std::future<QueryResult::Ptr> *future) {
 }
 
 void QueryManager::executeRead(Query::Ptr &&query) {
-  auto& threadPool = ThreadPool::getInstance();
+  auto &threadPool = ThreadPool::getInstance();
   auto tableName = query->getTargetTable();
   std::lock_guard<std::mutex> lock(table_write[tableName]);
   resultQueue.push(threadPool.enqueue([query = std::move(query)] {
-    auto& db = Database::getInstance();
-    auto& table = db[query->getTargetTable()];
+    auto &db = Database::getInstance();
+    auto &table = db[query->getTargetTable()];
     table.lock_read();
     auto res = query->execute();
     table.unlock_read();
@@ -141,13 +131,13 @@ void QueryManager::executeRead(Query::Ptr &&query) {
 
 void QueryManager::executeWrite(Query::Ptr &&query) {
   auto tableName = query->getTargetTable();
-  auto& mtx = table_write[tableName];
-  auto& threadPool = ThreadPool::getInstance();
+  auto &mtx = table_write[tableName];
+  auto &threadPool = ThreadPool::getInstance();
   mtx.lock();
   // DANGEROUS! the mutex is locked and unlocked in different threads!
   resultQueue.push(threadPool.enqueue([query = std::move(query), &mtx] {
-    auto& db = Database::getInstance();
-    auto& table = db[query->getTargetTable()];
+    auto &db = Database::getInstance();
+    auto &table = db[query->getTargetTable()];
     table.lock_write(); // wait for read to finish
     auto res = query->execute();
     mtx.unlock();
@@ -156,11 +146,10 @@ void QueryManager::executeWrite(Query::Ptr &&query) {
   }));
 }
 
-
 void QueryManager::executeLoad(Query::Ptr &&query) {
   auto tableName = query->getTargetTable();
-  auto& mtx = table_write[tableName];
-  auto& threadPool = ThreadPool::getInstance();
+  auto &mtx = table_write[tableName];
+  auto &threadPool = ThreadPool::getInstance();
   mtx.lock();
   // DANGEROUS! the mutex is locked and unlocked in different threads!
   resultQueue.push(threadPool.enqueue([query = std::move(query), &mtx] {
@@ -191,13 +180,13 @@ void QueryManager::executeListen(Query::Ptr &&query) {
 void QueryManager::executeReadWrite(Query::Ptr &&query) {
   auto copyQuery = dynamic_cast<CopyTableQuery *>(query.get());
   if (copyQuery) {
-    auto& threadPool = ThreadPool::getInstance();
+    auto &threadPool = ThreadPool::getInstance();
     auto newTableName = copyQuery->getFileName();
     auto &mtx = table_write[newTableName];
     mtx.lock();
     resultQueue.push(threadPool.enqueue([query = std::move(query), &mtx] {
-      auto& db = Database::getInstance();
-      auto& table = db[query->getTargetTable()];
+      auto &db = Database::getInstance();
+      auto &table = db[query->getTargetTable()];
       table.lock_read();
       auto res = query->execute();
       table.unlock_read();
@@ -206,7 +195,6 @@ void QueryManager::executeReadWrite(Query::Ptr &&query) {
     }));
   }
 }
-
 
 void QueryManager::executeQuit(Query::Ptr &&query) {
   while (!resultQueue.empty()) {
@@ -238,19 +226,19 @@ void QueryManager::execute(const std::string &queryStr) {
   } else if (type == QueryType::QUIT) {
     executeQuit(std::move(query));
   }
-//   auto result = query->execute();
-//   std::cout << ++counter << "\n";
-//   if (result->success()) {
-//     if (result->display()) {
-//       std::cout << *result;
-//     } else {
-// #ifndef NDEBUG
-//       std::cout.flush();
-//       std::cerr << *result;
-// #endif
-//     }
-//   } else {
-//     std::cout.flush();
-//     std::cerr << "QUERY FAILED:\n\t" << *result;
-//   }
+  //   auto result = query->execute();
+  //   std::cout << ++counter << "\n";
+  //   if (result->success()) {
+  //     if (result->display()) {
+  //       std::cout << *result;
+  //     } else {
+  // #ifndef NDEBUG
+  //       std::cout.flush();
+  //       std::cerr << *result;
+  // #endif
+  //     }
+  //   } else {
+  //     std::cout.flush();
+  //     std::cerr << "QUERY FAILED:\n\t" << *result;
+  //   }
 }
