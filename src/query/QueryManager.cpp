@@ -118,11 +118,13 @@ void QueryManager::processResult(std::future<QueryResult::Ptr> *future) {
 void QueryManager::executeRead(Query::Ptr &&query) {
   auto &threadPool = ThreadPool::getInstance();
   auto tableName = query->getTargetTable();
+  auto &db = Database::getInstance();
+  auto &table = db[query->getTargetTable()];
   std::lock_guard<std::mutex> lock(table_write[tableName]);
+  table.lock_read();
   resultQueue.push(threadPool.enqueue([query = std::move(query)] {
     auto &db = Database::getInstance();
     auto &table = db[query->getTargetTable()];
-    table.lock_read();
     auto res = query->execute();
     table.unlock_read();
     return res;
@@ -181,16 +183,20 @@ void QueryManager::executeReadWrite(Query::Ptr &&query) {
   auto copyQuery = dynamic_cast<CopyTableQuery *>(query.get());
   if (copyQuery) {
     auto &threadPool = ThreadPool::getInstance();
+    auto readTableName = copyQuery->getTargetTable();
     auto newTableName = copyQuery->getFileName();
-    auto &mtx = table_write[newTableName];
-    mtx.lock();
-    resultQueue.push(threadPool.enqueue([query = std::move(query), &mtx] {
+    std::lock_guard<std::mutex> lock(table_write[readTableName]);
+    auto &db = Database::getInstance();
+    auto &table = db[query->getTargetTable()];
+    table.lock_read();
+    auto &mtx_w = table_write[newTableName];
+    mtx_w.lock();
+    resultQueue.push(threadPool.enqueue([query = std::move(query), &mtx_w] {
       auto &db = Database::getInstance();
       auto &table = db[query->getTargetTable()];
-      table.lock_read();
       auto res = query->execute();
       table.unlock_read();
-      mtx.unlock();
+      mtx_w.unlock();
       return res;
     }));
   }
