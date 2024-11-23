@@ -50,6 +50,7 @@ class QueryManager {
   void executeLoad(Query::Ptr &&query);
   void executeQuit(Query::Ptr &&query);
   void executeListen(Query::Ptr &&query);
+  void executeReadWrite(Query::Ptr &&query);
   void processResult(std::future<QueryResult::Ptr> *future);
   std::unordered_map<std::string, std::mutex> table_write;
 
