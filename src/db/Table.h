@@ -414,6 +414,7 @@ public:
 
   SizeType DuplicateRows(const std::vector<bool> &duplicate_flags);
 
+  // TODO: remove asserts
   inline bool isDeleted(Iterator it) const {
     assert(keyMap.find(it->key()) != keyMap.end());
     return deleted[keyMap.find(it->key())->second];
