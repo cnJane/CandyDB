@@ -15,18 +15,38 @@ QueryResult::Ptr CountQuery::execute() {
         "Invalid number of operands (? operands)."_f % operands.size());
   Database &db = Database::getInstance();
   try {
-    int counter = 0;
     auto &table = db[this->targetTable];
-    // auto& threadPool = ThreadPool::getInstance();
+    auto &threadPool = ThreadPool::getInstance();
+    // task-based multi-thread version
     auto result = initCondition(table);
-    auto current_end = table.end();
+    int counter = 0;
     if (result.second) {
-      for (auto it = table.begin(); it != current_end; ++it) {
-        if (this->evalCondition(*it)) {
-          // Count
-          counter++;
-        }
+      std::vector<std::future<int>> futures;
+      // will be replaced with parsedArgs.threads later. auto detect now
+      auto numThreads = SUBTASK_LIMIT;
+      auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
+      for (unsigned int i = 0; i < numThreads; i++) {
+        futures.push_back(threadPool.enqueue_subtask(
+            [&table, i, numThreads, chunkSize, this] {
+              int subCounter = 0;
+              auto begin = table.begin() + static_cast<int>(i * chunkSize);
+              auto end = (i == numThreads - 1)
+                             ? table.end()
+                             : begin + static_cast<int>(chunkSize);
+              for (auto it = begin; it != end; it++) {
+                const auto &row = *it;
+                if (this->evalCondition(row)) {
+                  ++subCounter;
+                }
+              }
+              return subCounter;
+            }));
       }
+      for (auto &f : futures) {
+        auto subCounter = f.get();
+        counter += subCounter;
+      }
+      return std::make_unique<SuccessMsgResult>(counter);
     }
     return std::make_unique<SuccessMsgResult>(counter);
   } catch (const TableNameNotFound &e) {
