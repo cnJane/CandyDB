@@ -7,6 +7,7 @@
 
 #include "../../db/Database.h"
 #include "../../db/Table.h"
+#include "../QueryManager.h"
 
 QueryResult::Ptr AddQuery::execute() {
   using std::literals::string_literals::operator""s;
@@ -17,12 +18,13 @@ QueryResult::Ptr AddQuery::execute() {
   Database &db = Database::getInstance();
   try {
     Table &table = db[this->targetTable];
+    auto &threadPool = ThreadPool::getInstance();
     auto result = initCondition(table);
     int counts = 0;
     if (result.second) {
-      unsigned int threadNum = 2u;
-      if (threadNum > static_cast<unsigned int>(table.size()))
-        threadNum = static_cast<unsigned int>(table.size());
+      unsigned int threadNum = SUBTASK_LIMIT;
+      // if (threadNum > static_cast<unsigned int>(table.size()))
+      //   threadNum = static_cast<unsigned int>(table.size());
       auto threadSize = table.size() / threadNum;
       threadSize += (table.size() % threadNum != 0);
 
@@ -37,8 +39,8 @@ QueryResult::Ptr AddQuery::execute() {
       for (unsigned int i = 0; i < threadNum; i++) {
         if (threadSize * i > table.size())
           break;
-        futures.push_back(std::async(
-            std::launch::async, [&table, i, threadSize, &fieldId, this] {
+        futures.push_back(
+            threadPool.enqueue_subtask([&table, i, threadSize, &fieldId, this] {
               Table::Iterator it_begin =
                   table.begin() +
                   (static_cast<int>(threadSize) * static_cast<int>(i));

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "../../db/Database.h"
+#include "../QueryManager.h"
 #include "../QueryResult.h"
 
 std::string SumQuery::toString() {
@@ -18,22 +19,22 @@ QueryResult::Ptr SumQuery::execute() {
   Database &db = Database::getInstance();
   try {
     auto &table = db[this->targetTable];
+    auto &threadPool = ThreadPool::getInstance();
     // task-based multi-thread version
     auto result = initCondition(table);
     auto numFields = this->operands.size();
     if (result.second) {
       std::vector<std::future<std::vector<Table::ValueType>>> futures;
       // will be replaced with parsedArgs.threads later. auto detect now
-      auto numThreads = 2u;
+      auto numThreads = SUBTASK_LIMIT;
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
       std::vector<Table::FieldIndex> queryIndex(numFields);
       for (size_t i = 0; i < numFields; i++) {
         queryIndex[i] = table.getFieldIndex(this->operands[i]);
       }
       for (unsigned int i = 0; i < numThreads; i++) {
-        futures.push_back(
-            std::async(std::launch::async, [&queryIndex, &table, i, numFields,
-                                            numThreads, chunkSize, this] {
+        futures.push_back(threadPool.enqueue_subtask(
+            [&queryIndex, &table, i, numFields, numThreads, chunkSize, this] {
               std::vector<Table::ValueType> sumVals(numFields, 0);
               auto begin = table.begin() + static_cast<int>(i * chunkSize);
               auto end = (i == numThreads - 1)

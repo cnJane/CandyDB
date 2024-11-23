@@ -12,6 +12,7 @@
 
 #include "../../db/Database.h"
 #include "../QueryResult.h"
+#include "../QueryManager.h"
 
 QueryResult::Ptr InsertQuery::execute() {
   using std::literals::string_literals::operator""s;

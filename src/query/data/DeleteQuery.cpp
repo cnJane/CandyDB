@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "../../db/Database.h"
+#include "../QueryManager.h"
 
 QueryResult::Ptr DeleteQuery::execute() {
   using std::literals::string_literals::operator""s;
@@ -21,6 +22,7 @@ QueryResult::Ptr DeleteQuery::execute() {
     Table::SizeType counter = 0;
     auto &table = db[this->targetTable];
     auto result = initCondition(table);
+    auto &threadPool = ThreadPool::getInstance();
     if (result.second) {
 #ifdef SINGLE_THREAD
 #ifdef SHOW_TIME
@@ -60,7 +62,7 @@ QueryResult::Ptr DeleteQuery::execute() {
       std::vector<bool> delete_flag(table.size(), false);
 
       std::vector<std::future<void>> futures;
-      auto thread_num = 2u;
+      auto thread_num = SUBTASK_LIMIT;
       auto chunk_size = static_cast<unsigned int>(table.size()) / thread_num;
 
       for (unsigned int i = 0; i < thread_num; i++) {
@@ -68,8 +70,8 @@ QueryResult::Ptr DeleteQuery::execute() {
         auto end = (i == thread_num - 1) ? table.end()
                                          : begin + static_cast<int>(chunk_size);
         auto offset = static_cast<size_t>(begin - table.begin());
-        futures.push_back(std::async(
-            std::launch::async, [offset, begin, end, &delete_flag, this] {
+        futures.push_back(threadPool.enqueue_subtask(
+            [offset, begin, end, &delete_flag, this] {
               for (auto it = begin; it != end; it++) {
                 if (this->evalCondition(*it)) {
                   delete_flag[offset + static_cast<size_t>(it - begin)] = true;
