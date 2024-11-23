@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "../../db/Database.h"
+#include "../QueryManager.h"
 #include "../QueryResult.h"
 
 QueryResult::Ptr MinQuery::execute() {
@@ -16,6 +17,7 @@ QueryResult::Ptr MinQuery::execute() {
   Database &db = Database::getInstance();
   try {
     auto &table = db[this->targetTable];
+    auto &threadPool = ThreadPool::getInstance();
     // single thread ver
     // will be modified later
     /*
@@ -43,16 +45,15 @@ QueryResult::Ptr MinQuery::execute() {
       auto numFields = this->operands.size();
       std::vector<std::future<std::vector<Table::ValueType>>> futures;
       // will be replaced with parsedArgs.threads later. auto detect now
-      auto numThreads = 2u;
+      auto numThreads = SUBTASK_LIMIT;
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
       std::vector<Table::FieldIndex> queryIndex(numFields);
       for (size_t i = 0; i < numFields; i++) {
         queryIndex[i] = table.getFieldIndex(this->operands[i]);
       }
       for (unsigned int i = 0; i < numThreads; i++) {
-        futures.push_back(
-            std::async(std::launch::async, [&queryIndex, &table, i, numFields,
-                                            numThreads, chunkSize, this] {
+        futures.push_back(threadPool.enqueue_subtask(
+            [&queryIndex, &table, i, numFields, numThreads, chunkSize, this] {
               std::vector<Table::ValueType> minVals(
                   numFields, std::numeric_limits<Table::ValueType>::max());
               auto begin = table.begin() + static_cast<int>(i * chunkSize);

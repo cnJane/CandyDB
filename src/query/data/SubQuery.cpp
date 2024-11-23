@@ -7,6 +7,7 @@
 
 #include "../../db/Database.h"
 #include "../../db/Table.h"
+#include "../QueryManager.h"
 
 QueryResult::Ptr SubQuery::execute() {
   using std::literals::string_literals::operator""s;
@@ -19,9 +20,10 @@ QueryResult::Ptr SubQuery::execute() {
   try {
     auto &table = db[this->targetTable];
     auto result = initCondition(table);
+    auto &threadPool = ThreadPool::getInstance();
     int counts = 0;
     if (result.second) {
-      unsigned int threadNum = 2u;
+      unsigned int threadNum = SUBTASK_LIMIT;
       if (threadNum > static_cast<unsigned int>(table.size()))
         threadNum = static_cast<unsigned int>(table.size());
       auto threadSize = table.size() / threadNum;
@@ -38,8 +40,8 @@ QueryResult::Ptr SubQuery::execute() {
       for (unsigned int i = 0; i < threadNum; i++) {
         if (threadSize * i > table.size())
           break;
-        futures.push_back(std::async(
-            std::launch::async, [&table, i, threadSize, &fieldId, this] {
+        futures.push_back(
+            threadPool.enqueue_subtask([&table, i, threadSize, &fieldId, this] {
               Table::Iterator it_begin =
                   table.begin() +
                   (static_cast<int>(threadSize) * static_cast<int>(i));

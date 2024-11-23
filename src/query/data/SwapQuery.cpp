@@ -8,6 +8,7 @@
 
 #include "../../db/Database.h"
 #include "../../db/Table.h"
+#include "../QueryManager.h"
 
 QueryResult::Ptr SwapQuery::execute() {
   using std::literals::string_literals::operator""s;
@@ -18,10 +19,11 @@ QueryResult::Ptr SwapQuery::execute() {
   Database &db = Database::getInstance();
   try {
     Table &table = db[this->targetTable];
+    auto &threadPool = ThreadPool::getInstance();
     auto result = initCondition(table);
     int counts = 0;
     if (result.second) {
-      unsigned int threadNum = 2u;
+      unsigned int threadNum = SUBTASK_LIMIT;
       if (threadNum > static_cast<unsigned int>(table.size()))
         threadNum = static_cast<unsigned int>(table.size());
       auto threadSize = table.size() / threadNum;
@@ -35,8 +37,8 @@ QueryResult::Ptr SwapQuery::execute() {
       for (unsigned int i = 0; i < threadNum; i++) {
         if (threadSize * i > table.size())
           break;
-        futures.push_back(std::async(
-            std::launch::async, [&table, i, threadSize, field1, field2, this] {
+        futures.push_back(threadPool.enqueue_subtask(
+            [&table, i, threadSize, field1, field2, this] {
               Table::Iterator it_begin =
                   table.begin() +
                   (static_cast<int>(threadSize) * static_cast<int>(i));

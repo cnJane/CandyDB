@@ -5,6 +5,7 @@
 #include <string>
 
 #include "../../db/Database.h"
+#include "../QueryManager.h"
 
 QueryResult::Ptr CountQuery::execute() {
   using std::literals::string_literals::operator""s;
@@ -16,6 +17,7 @@ QueryResult::Ptr CountQuery::execute() {
   try {
     int counter = 0;
     auto &table = db[this->targetTable];
+    // auto& threadPool = ThreadPool::getInstance();
     auto result = initCondition(table);
     auto current_end = table.end();
     if (result.second) {

@@ -94,29 +94,7 @@ auto ThreadPool::enqueue(F&& f, Args&&... args) -> std::future<decltype(f(args..
   return task->get_future();
 }
 
-template<class F, class... Args>
-auto ThreadPool::enqueue_subtask(F&& f, Args&&... args) -> std::future<decltype(f(args...))> {
-  using return_type = decltype(f(args...));
 
-  auto task = std::make_shared<std::packaged_task<return_type ()>>(
-    [args = std::make_tuple(std::forward<Args>(args)...), f = std::move(f)]() {
-      return std::apply(f, args);
-    }
-  );
-
-  {
-    std::lock_guard<std::mutex> lock(queue_mutex);
-    if (stop) {
-      throw std::runtime_error("ThreadPool stopped");
-    }
-    subtasks.emplace([task]() { 
-      (*task)(); 
-    });
-  }
-
-  condition.notify_one();
-  return task->get_future();
-}
 
 // the destructor joins all threads
 inline ThreadPool::~ThreadPool() {
