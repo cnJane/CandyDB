@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "management/ListenQuery.h"
+#include "management/CopyTableQuery.h"
 #include "../db/Database.h"
 
 
@@ -209,6 +210,26 @@ void QueryManager::executeListen(Query::Ptr &&query) {
   }
 }
 
+void QueryManager::executeReadWrite(Query::Ptr &&query) {
+  auto copyQuery = dynamic_cast<CopyTableQuery *>(query.get());
+  if (copyQuery) {
+    auto& threadPool = ThreadPool::getInstance();
+    auto newTableName = copyQuery->getFileName();
+    auto &mtx = table_write[newTableName];
+    mtx.lock();
+    resultQueue.push(threadPool.enqueue([query = std::move(query), &mtx] {
+      auto& db = Database::getInstance();
+      auto& table = db[query->getTargetTable()];
+      table.lock_read();
+      auto res = query->execute();
+      table.unlock_read();
+      mtx.unlock();
+      return res;
+    }));
+  }
+}
+
+
 void QueryManager::executeQuit(Query::Ptr &&query) {
   while (!resultQueue.empty()) {
     processResult(&resultQueue.front());
@@ -232,6 +253,8 @@ void QueryManager::execute(const std::string &queryStr) {
     executeWrite(std::move(query));
   } else if (type == QueryType::LOAD) {
     executeLoad(std::move(query));
+  } else if (type == QueryType::COPYTBL) {
+    executeReadWrite(std::move(query));
   } else if (type == QueryType::LISTEN) {
     executeListen(std::move(query));
   } else if (type == QueryType::QUIT) {
