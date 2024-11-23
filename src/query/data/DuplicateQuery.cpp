@@ -74,7 +74,7 @@ QueryResult::Ptr DuplicateQuery::execute() {
                                                           &duplicate_flags,
                                                           this] {
           for (auto it = begin; it != end; it++) {
-            if (this->evalConditionNoDeleteCheck(*it) &&
+            if (this->evalCondition(*it) &&
                 table[it->key() + "_copy"] == nullptr) { // avoid overwriting
               duplicate_flags[offset + static_cast<size_t>(it - begin)] = true;
             }
