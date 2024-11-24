@@ -49,8 +49,7 @@ Query::Ptr FakeQueryBuilder::tryExtractQuery(TokenizedQueryString *query) {
   return this->nextBuilder->tryExtractQuery(query);
 }
 
-Query::Ptr
-ManageTableQueryBuilder::tryExtractQuery(TokenizedQueryString *query) {
+Query::Ptr ManageTableQueryBuilder::tryExtractQuery(TokenizedQueryString *query) {
   if (query->token.size() == 2) {
     if (query->token.front() == "LOAD") {
       auto &db = Database::getInstance();
@@ -72,6 +71,11 @@ ManageTableQueryBuilder::tryExtractQuery(TokenizedQueryString *query) {
     if (query->token.front() == "COPYTABLE")
       // return std::make_unique<NopQuery>(); // Not implemented
       return std::make_unique<CopyTableQuery>(query->token[1], query->token[2]);
+  }
+  if (query->token.size() == 4) {
+    if (query->token.front() == "LISTEN") {
+     return std::make_unique<ListenQuery>(query->token[2]);
+    }
   }
   return this->nextBuilder->tryExtractQuery(query);
 }
@@ -157,10 +161,6 @@ Query::Ptr ComplexQueryBuilder::tryExtractQuery(TokenizedQueryString *query) {
     return this->nextBuilder->tryExtractQuery(query);
   }
   std::string const operation = query->token.front();
-  // I know LISTEN is not a ComplexQuery, but we need to extract the file path
-  if (operation == "LISTEN")
-    return std::make_unique<ListenQuery>(this->targetTable,
-                                         this->operandToken.front());
   if (operation == "INSERT")
     return std::make_unique<InsertQuery>(this->targetTable, this->operandToken,
                                          this->conditionToken);
