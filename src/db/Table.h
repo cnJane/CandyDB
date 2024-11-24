@@ -435,8 +435,8 @@ public:
 
   void DuplicateRow(size_t src, size_t dest);
 
-  inline bool CheckExistence(Iterator it) const {
-    return keyMap.contains(it->key());
+  inline bool CheckDuplicateTargetExistence(Iterator it) const {
+    return keyMap.contains(it->key() + "_copy");
   }
 
   void DuplicateDeleted(size_t src);

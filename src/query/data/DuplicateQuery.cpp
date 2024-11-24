@@ -78,7 +78,7 @@ QueryResult::Ptr DuplicateQuery::execute() {
           for (auto it = begin; it != end; ++it) {
             if (this->evalCondition(*it) &&
                 table[it->key() + "_copy"] == nullptr) { // avoid overwriting
-              if (table.CheckExistence(it)) {
+              if (table.CheckDuplicateTargetExistence(it)) {
                 deleted_indices.emplace_back(offset +
                                              static_cast<size_t>(it - begin));
               } else {
@@ -108,8 +108,6 @@ QueryResult::Ptr DuplicateQuery::execute() {
       indices.insert(indices.end(), insert_indices.begin(),
                      insert_indices.end());
 
-      std::cerr << 123 << std::endl;
-
 #ifdef SHOW_TIME
       auto search_end = std::chrono::high_resolution_clock::now();
 #endif
@@ -117,6 +115,7 @@ QueryResult::Ptr DuplicateQuery::execute() {
       std::vector<std::future<void>> copy_futures;
       auto copy_chunk_size = counter / thread_num;
 
+      auto original_size = table.size();
       table.ReserveData(insert_counter);
       for (unsigned int i = 0; i < thread_num; i++) {
         auto begin = indices.begin() + static_cast<int>(i * copy_chunk_size);
@@ -125,16 +124,17 @@ QueryResult::Ptr DuplicateQuery::execute() {
                        : begin + static_cast<int>(copy_chunk_size);
         auto offset = static_cast<size_t>(begin - indices.begin());
         copy_futures.push_back(threadPool.enqueue_subtask(
-            [offset, begin, end, &table, deleted_counter] {
+            [offset, begin, end, &table, deleted_counter, original_size] {
               for (auto it = begin; it != end; ++it) {
-                if (static_cast<size_t>(it - begin) < deleted_counter) {
-                  // Overwrite deleted entry
+                if (static_cast<size_t>(it - begin) <
+                    deleted_counter) { // Overwrite deleted entry
                   table.DuplicateDeleted(*it);
                 } else {
                   // Insert new entry
-                  table.DuplicateInsert(
-                      *it, offset + static_cast<size_t>(it - begin) -
-                               deleted_counter);
+                  table.DuplicateInsert(*it,
+                                        original_size + offset +
+                                            static_cast<size_t>(it - begin) -
+                                            deleted_counter);
                 }
               }
             }));

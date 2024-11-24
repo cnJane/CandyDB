@@ -117,8 +117,8 @@ Table::SizeType Table::DeleteRows(const std::vector<bool> &delete_flag) {
 }
 
 void Table::ReserveData(size_t extra_size) {
-  data.reserve(data.size() + extra_size);
-  deleted.reserve(deleted.size() + extra_size);
+  data.resize(data.size() + extra_size);
+  deleted.resize(deleted.size() + extra_size);
 }
 
 void Table::DuplicateDeleted(size_t src) {
