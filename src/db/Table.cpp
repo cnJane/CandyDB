@@ -44,6 +44,7 @@ void Table::insertByIndex(const KeyType &key, std::vector<ValueType> &&data) {
     // When the key is found, overwrite if it is deleted
     if (this->deleted[this->keyMap[key]]) {
       this->deleted[this->keyMap[key]] = false;
+      delete_count--;
       this->data[this->keyMap[key]].datum = std::move(data);
       return;
     } else {
@@ -110,6 +111,7 @@ Table::SizeType Table::DeleteRows(const std::vector<bool> &delete_flag) {
   for (size_t i = 0; i < delete_flag.size(); i++) {
     if (delete_flag[i]) {
       deleted[i] = true;
+      delete_count++;
       counter++;
     }
   }
@@ -130,6 +132,7 @@ Table::SizeType Table::DuplicateRows(const std::vector<bool> &duplicate_flags) {
       if (this->keyMap.find(new_key) != this->keyMap.end() &&
           this->isDeleted(new_key)) {
         deleted[keyMap[new_key]] = false;
+        delete_count--;
         data[keyMap[new_key]].datum = data[i].datum;
       } else {
         keyMap.emplace(new_key, data.size());

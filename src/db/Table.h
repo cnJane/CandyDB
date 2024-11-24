@@ -101,6 +101,7 @@ private:
   std::unordered_map<KeyType, SizeType> keyMap;
   /** Mark the deleted rows */
   std::vector<bool> deleted;
+  size_t delete_count = 0;
 
   /** The name of table */
   std::string tableName;
@@ -286,7 +287,7 @@ public:
   Table(std::string name, const Table &origin)
       : fields(origin.fields), fieldMap(origin.fieldMap), data(origin.data),
         keyMap(origin.keyMap), deleted(origin.deleted),
-        tableName(std::move(name)) {}
+        delete_count(origin.delete_count), tableName(std::move(name)) {}
 
   /**
    * Copy constructor from another table with multi-thread
@@ -295,7 +296,8 @@ public:
    */
   Table(std::string name, const Table &origin, const unsigned int numThreads)
       : fields(origin.fields), fieldMap(origin.fieldMap), keyMap(origin.keyMap),
-        deleted(origin.deleted), tableName(std::move(name)) {
+        deleted(origin.deleted), delete_count(origin.delete_count),
+        tableName(std::move(name)) {
     size_t totalRows = origin.data.size();
     size_t rowsPerThread = totalRows / (size_t)numThreads;
 
@@ -380,6 +382,7 @@ public:
     data.clear();
     keyMap.clear();
     deleted.clear();
+    delete_count = 0;
     return result;
   }
 
