@@ -22,7 +22,9 @@ public:
 
   std::string toString() override;
 
-  QueryType getQueryType() const override { return QueryType::LOAD; }
+  std::string getFileName() { return fileName; }
+
+  QueryType getQueryType() const override { return QueryType::COPYTBL; }
 };
 
 #endif // PROJECT_COPYTABLEQUERY_H

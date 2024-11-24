@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "../../db/Database.h"
+#include "../QueryManager.h"
 
 QueryResult::Ptr UpdateQuery::execute() {
   using std::literals::string_literals::operator""s;
@@ -54,28 +55,30 @@ QueryResult::Ptr UpdateQuery::execute() {
         }
       } else {
         std::vector<std::future<void>> futures;
-        auto numThreads = std::thread::hardware_concurrency();
+        auto &threadPool = ThreadPool::getInstance();
+        auto numThreads = SUBTASK_LIMIT;
         auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
-        for (unsigned int i = 0; i < numThreads; i++) {
+        auto task = [&table, numThreads, chunkSize, this, &counter](size_t i) {
+          auto begin = table.begin() + static_cast<int>(i * chunkSize);
+          auto end = (i == numThreads - 1)
+                         ? table.end()
+                         : begin + static_cast<int>(chunkSize);
+          for (auto it = begin; it != end; ++it) {
+            if (this->evalCondition(*it)) {
+              if (this->keyValue.empty()) {
+                (*it)[this->fieldId] = this->fieldValue;
+              } else {
+                it->setKey(this->keyValue);
+              }
+              ++counter;
+            }
+          }
+        };
+        for (unsigned int i = 0; i < numThreads - 1; i++) {
           futures.push_back(
-              std::async(std::launch::async, [&table, i, numThreads, chunkSize,
-                                              this, &counter] {
-                auto begin = table.begin() + static_cast<int>(i * chunkSize);
-                auto end = (i == numThreads - 1)
-                               ? table.end()
-                               : begin + static_cast<int>(chunkSize);
-                for (auto it = begin; it != end; ++it) {
-                  if (this->evalCondition(*it)) {
-                    if (this->keyValue.empty()) {
-                      (*it)[this->fieldId] = this->fieldValue;
-                    } else {
-                      it->setKey(this->keyValue);
-                    }
-                    ++counter;
-                  }
-                }
-              }));
+              threadPool.enqueue_subtask([&task, i] { task(i); }));
         }
+        task(numThreads - 1);
         for (auto &f : futures) {
           f.get();
         }

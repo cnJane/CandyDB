@@ -2,31 +2,89 @@
 #define PROJECT_QUERYMANAGER_H
 
 #include "Query.h"
+
 #include <future>
 #include <queue>
+#include <semaphore>
 #include <string>
+#include <thread>
 #include <unordered_map>
 
+#include "./QueryParser.h"
+
+constexpr size_t SUBTASK_LIMIT = 4u;
+
+class ThreadPool {
+public:
+  // should be called before any other function if want to specify threadLimit
+  static void init(size_t threadLimit);
+  static ThreadPool &getInstance();
+  ThreadPool() = default;
+  template <class F, class... Args>
+  auto enqueue(F &&f, Args &&...args) -> std::future<decltype(f(args...))>;
+
+  template <class F, class... Args>
+  auto enqueue_subtask(F &&f, Args &&...args)
+      -> std::future<decltype(f(args...))>;
+  ThreadPool(const ThreadPool &) = delete;
+  ThreadPool &operator=(const ThreadPool &) = delete;
+  ~ThreadPool();
+
+private:
+  static std::unique_ptr<ThreadPool> instance;
+  void work(std::stop_token stop_token);
+  std::queue<std::function<void()>> subtasks;
+  std::queue<std::function<void()>> tasks;
+  std::vector<std::jthread> threads;
+  std::mutex queue_mutex;
+  std::condition_variable_any condition;
+  bool stop;
+};
+
 class QueryManager {
-  std::istream *in;                                     // for LISTEN
-  std::unordered_map<std::string, size_t> writeToTable; // LOAD is also write
-  std::unordered_map<std::string, size_t> readOnTable;
-  size_t maxConcurrentQuery;
+  QueryParser *parser;
+  std::istream *in; // for LISTEN
+                    //   size_t curThreads = 0;
+  size_t result_size_limit;
   size_t counter = 0;
-  size_t backQueryID = 0;
+  std::mutex result_mutex;
   std::queue<std::future<QueryResult::Ptr>> resultQueue;
   void executeRead(Query::Ptr &&query);
   void executeWrite(Query::Ptr &&query);
   void executeLoad(Query::Ptr &&query);
   void executeQuit(Query::Ptr &&query);
   void executeListen(Query::Ptr &&query);
+  void executeReadWrite(Query::Ptr &&query);
   void processResult(std::future<QueryResult::Ptr> *future);
+  std::unordered_map<std::string, std::binary_semaphore> table_write;
 
 public:
-  explicit QueryManager(size_t maxConcurrentQuery, std::istream *in)
-      : in(in), maxConcurrentQuery(maxConcurrentQuery) {}
+  explicit QueryManager(size_t result_size_limit, std::istream *in,
+                        QueryParser *parser)
+      : parser(parser), in(in), result_size_limit(result_size_limit) {}
 
-  void execute(Query::Ptr &&query);
+  void execute(const std::string &queryStr);
 };
+
+template <class F, class... Args>
+auto ThreadPool::enqueue_subtask(F &&f, Args &&...args)
+    -> std::future<decltype(f(args...))> {
+  using return_type = decltype(f(args...));
+
+  auto task = std::make_shared<std::packaged_task<return_type()>>(
+      [args = std::make_tuple(std::forward<Args>(args)...),
+       f = std::move(f)]() { return std::apply(f, args); });
+
+  {
+    std::lock_guard<std::mutex> lock(queue_mutex);
+    if (stop) {
+      throw std::runtime_error("ThreadPool stopped");
+    }
+    subtasks.emplace([task]() { (*task)(); });
+  }
+
+  condition.notify_one();
+  return task->get_future();
+}
 
 #endif // PROJECT_QUERYMANAGER_H

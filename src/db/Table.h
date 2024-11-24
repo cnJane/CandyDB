@@ -49,8 +49,16 @@ public:
   static constexpr const ValueType ValueTypeMin =
       std::numeric_limits<ValueType>::min();
   typedef size_t SizeType;
+  void lock_read();
+  void unlock_read();
+  void lock_write();
+  void unlock_write();
 
 private:
+  // std::mutex write_mutex; // dealt with in main thread
+  std::mutex access_mutex;
+  size_t read_count = 0;
+  std::condition_variable read_cv; // write will wait on it
   /** A row in the table */
   struct Datum {
     /** Unique key of this datum */
@@ -92,7 +100,8 @@ private:
   /** Used to keep the keys unique and provide O(1) access with key */
   std::unordered_map<KeyType, SizeType> keyMap;
   /** Mark the deleted rows */
-  std::vector<bool> deleted;
+  std::vector<uint8_t> deleted;
+  size_t delete_count = 0;
 
   /** The name of table */
   std::string tableName;
@@ -278,7 +287,7 @@ public:
   Table(std::string name, const Table &origin)
       : fields(origin.fields), fieldMap(origin.fieldMap), data(origin.data),
         keyMap(origin.keyMap), deleted(origin.deleted),
-        tableName(std::move(name)) {}
+        delete_count(origin.delete_count), tableName(std::move(name)) {}
 
   /**
    * Copy constructor from another table with multi-thread
@@ -287,7 +296,8 @@ public:
    */
   Table(std::string name, const Table &origin, const unsigned int numThreads)
       : fields(origin.fields), fieldMap(origin.fieldMap), keyMap(origin.keyMap),
-        deleted(origin.deleted), tableName(std::move(name)) {
+        deleted(origin.deleted), delete_count(origin.delete_count),
+        tableName(std::move(name)) {
     size_t totalRows = origin.data.size();
     size_t rowsPerThread = totalRows / (size_t)numThreads;
 
@@ -298,11 +308,10 @@ public:
       size_t start = i * rowsPerThread;
       size_t end =
           (i == (size_t)numThreads - 1) ? totalRows : (i + 1) * rowsPerThread;
-      futures.push_back(
-          std::async(std::launch::async, [this, &origin, start, end]() {
-            std::memcpy(&data[start], &origin.data[start],
-                        (end - start) * sizeof(Datum));
-          }));
+      futures.push_back(std::async([this, &origin, start, end]() {
+        std::memcpy(&data[start], &origin.data[start],
+                    (end - start) * sizeof(Datum));
+      }));
     }
 
     for (auto &t : futures) {
@@ -373,6 +382,7 @@ public:
     data.clear();
     keyMap.clear();
     deleted.clear();
+    delete_count = 0;
     return result;
   }
 
@@ -408,11 +418,13 @@ public:
    */
   friend std::ostream &operator<<(std::ostream &os, const Table &table);
 
-  SizeType DeleteRows(const std::vector<bool> &delete_flag);
+  SizeType DeleteRows(const std::vector<uint8_t> &delete_flag);
+
+  void RebuildVectors();
 
   void DuplicateRow(size_t index);
 
-  SizeType DuplicateRows(const std::vector<bool> &duplicate_flags);
+  SizeType DuplicateRows(const std::vector<uint8_t> &duplicate_flags);
 
   // TODO: remove asserts
   inline bool isDeleted(Iterator it) const {

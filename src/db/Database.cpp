@@ -4,15 +4,15 @@
 
 #include "Database.h"
 
+#include "Table.h"
 #include <deque>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "Table.h"
 
 std::unique_ptr<Database> Database::instance = nullptr;
 
@@ -26,12 +26,16 @@ void Database::testDuplicate(const std::string &tableName) {
 
 Table &Database::registerTable(Table::Ptr &&table) {
   auto name = table->name();
-  this->testDuplicate(table->name());
-  auto result = this->tables.emplace(name, std::move(table));
-  return *(result.first->second);
+  {
+    std::lock_guard<std::mutex> lock(tableMutex);
+    this->testDuplicate(name);
+    auto result = this->tables.emplace(name, std::move(table));
+    return *(result.first->second);
+  }
 }
 
 Table &Database::operator[](const std::string &tableName) {
+  // std::lock_guard<std::mutex> lock(tableMutex);
   auto it = this->tables.find(tableName);
   if (it == this->tables.end()) {
     throw TableNameNotFound("Error accesing table \"" + tableName +
@@ -137,8 +141,10 @@ Table &Database::loadTableFromStream(std::istream &is,
   }
 
   // throw error if tableName duplicates
-  db.testDuplicate(tableName);
-
+  {
+    std::lock_guard<std::mutex> lock(tableMutex);
+    db.testDuplicate(tableName);
+  }
   if (!(std::getline(is, line))) {
     throw LoadFromStreamException(errString + "Failed to load field names.");
   }
@@ -192,9 +198,10 @@ Table &Database::copyTable(const std::string &tableNameOld,
   auto &db = Database::getInstance();
 
   // throw error if new tableName duplicates
+  std::unique_lock<std::mutex> lock(tableMutex);
   db.testDuplicate(tableNameNew);
   const Table &tableOld = db[tableNameOld];
-
+  lock.unlock();
   auto tableNew = std::make_unique<Table>(tableNameNew, tableOld);
   return db.registerTable(std::move(tableNew));
 }
@@ -205,9 +212,10 @@ Table &Database::copyTableMulti(const std::string &tableNameOld,
   auto &db = Database::getInstance();
 
   // throw error if new tableName duplicates
+  std::unique_lock<std::mutex> lock(tableMutex);
   db.testDuplicate(tableNameNew);
   const Table &tableOld = db[tableNameOld];
-
+  lock.unlock();
   auto tableNew = std::make_unique<Table>(tableNameNew, tableOld, numThreads);
   return db.registerTable(std::move(tableNew));
 }

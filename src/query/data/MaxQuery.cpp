@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "../../db/Database.h"
+#include "../QueryManager.h"
 #include "../QueryResult.h"
 
 std::string MaxQuery::toString() {
@@ -20,41 +21,41 @@ QueryResult::Ptr MaxQuery::execute() {
   Database &db = Database::getInstance();
   try {
     auto &table = db[this->targetTable];
+    auto &threadPool = ThreadPool::getInstance();
     // task-based multi-thread version
     auto result = initCondition(table);
     if (result.second) {
       auto numFields = this->operands.size();
       std::vector<std::future<std::vector<Table::ValueType>>> futures;
       // will be replaced with parsedArgs.threads later. auto detect now
-      auto numThreads = std::thread::hardware_concurrency();
+      auto numThreads = SUBTASK_LIMIT;
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
       std::vector<Table::FieldIndex> queryIndex(numFields);
       for (size_t i = 0; i < numFields; i++) {
         queryIndex[i] = table.getFieldIndex(this->operands[i]);
       }
-      for (unsigned int i = 0; i < numThreads; i++) {
+      auto task = [&queryIndex, &table, numFields, numThreads, chunkSize,
+                   this](size_t i) {
+        std::vector<Table::ValueType> maxVals(
+            numFields, std::numeric_limits<Table::ValueType>::min());
+        auto begin = table.begin() + static_cast<int>(i * chunkSize);
+        auto end = (i == numThreads - 1) ? table.end()
+                                         : begin + static_cast<int>(chunkSize);
+        for (auto it = begin; it != end; ++it) {
+          const auto &row = *it;
+          if (this->evalCondition(row)) {
+            for (size_t j = 0; j < numFields; j++) {
+              maxVals[j] = std::max(maxVals[j], row[queryIndex[j]]);
+            }
+          }
+        }
+        return maxVals;
+      };
+      for (unsigned int i = 0; i < numThreads - 1; i++) {
         futures.push_back(
-            std::async(std::launch::async, [&queryIndex, &table, i, numFields,
-                                            numThreads, chunkSize, this] {
-              std::vector<Table::ValueType> maxVals(
-                  numFields, std::numeric_limits<Table::ValueType>::min());
-              auto begin = table.begin() + static_cast<int>(i * chunkSize);
-              auto end = (i == numThreads - 1)
-                             ? table.end()
-                             : begin + static_cast<int>(chunkSize);
-              for (auto it = begin; it != end; it++) {
-                const auto &row = *it;
-                if (this->evalCondition(row)) {
-                  for (size_t j = 0; j < numFields; j++) {
-                    maxVals[j] = std::max(maxVals[j], row[queryIndex[j]]);
-                  }
-                }
-              }
-              return maxVals;
-            }));
+            threadPool.enqueue_subtask([&task, i] { return task(i); }));
       }
-      std::vector<Table::ValueType> maxVals(
-          numFields, std::numeric_limits<Table::ValueType>::min());
+      std::vector<Table::ValueType> maxVals = task(numThreads - 1);
       for (auto &f : futures) {
         auto maxValsPartial = f.get();
         for (size_t i = 0; i < numFields; i++) {

@@ -6,6 +6,7 @@
 #define PROJECT_DB_H
 
 #include <memory>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 
@@ -13,6 +14,7 @@
 
 class Database {
 private:
+  std::mutex tableMutex;
   /**
    * A unique pointer to the global database object
    */
@@ -34,6 +36,8 @@ private:
   Database() = default;
 
 public:
+  void lockDB() { tableMutex.lock(); }
+  void unlockDB() { tableMutex.unlock(); }
   void testDuplicate(const std::string &tableName);
 
   Table &registerTable(Table::Ptr &&table);

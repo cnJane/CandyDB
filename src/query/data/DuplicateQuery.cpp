@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "../../db/Database.h"
+#include "../QueryManager.h"
 
 QueryResult::Ptr DuplicateQuery::execute() {
   using std::literals::string_literals::operator""s;
@@ -19,6 +20,7 @@ QueryResult::Ptr DuplicateQuery::execute() {
     Table::SizeType counter = 0;
     auto &table = db[this->targetTable];
     auto result = initCondition(table);
+    auto &threadPool = ThreadPool::getInstance();
     if (result.second) {
 #ifdef SINGLE_THREAD
 #ifdef SHOW_TIME
@@ -58,10 +60,10 @@ QueryResult::Ptr DuplicateQuery::execute() {
 #ifdef SHOW_TIME
       auto start = std::chrono::high_resolution_clock::now();
 #endif
-      std::vector<bool> duplicate_flags(table.size(), false);
+      std::vector<uint8_t> duplicate_flags(table.size(), 0);
 
       std::vector<std::future<void>> futures;
-      auto thread_num = std::thread::hardware_concurrency();
+      auto thread_num = SUBTASK_LIMIT;
       auto chunk_size = static_cast<unsigned int>(table.size()) / thread_num;
 
       for (unsigned int i = 0; i < thread_num; i++) {
@@ -69,17 +71,16 @@ QueryResult::Ptr DuplicateQuery::execute() {
         auto end = (i == thread_num - 1) ? table.end()
                                          : begin + static_cast<int>(chunk_size);
         auto offset = static_cast<size_t>(begin - table.begin());
-        futures.push_back(std::async(std::launch::async, [offset, begin, end,
-                                                          &table,
-                                                          &duplicate_flags,
-                                                          this] {
-          for (auto it = begin; it != end; it++) {
-            if (this->evalCondition(*it) &&
-                table[it->key() + "_copy"] == nullptr) { // avoid overwriting
-              duplicate_flags[offset + static_cast<size_t>(it - begin)] = true;
-            }
-          }
-        }));
+        futures.push_back(threadPool.enqueue_subtask(
+            [offset, begin, end, &table, &duplicate_flags, this] {
+              for (auto it = begin; it != end; ++it) {
+                if (this->evalCondition(*it) &&
+                    table[it->key() + "_copy"] ==
+                        nullptr) { // avoid overwriting
+                  duplicate_flags[offset + static_cast<size_t>(it - begin)] = 1;
+                }
+              }
+            }));
       }
       for (auto &f : futures) {
         f.get();

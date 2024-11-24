@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "../../db/Database.h"
+#include "../QueryManager.h"
 #include "../QueryResult.h"
 
 QueryResult::Ptr InsertQuery::execute() {
