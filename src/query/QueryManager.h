@@ -11,7 +11,7 @@
 
 #include "./QueryParser.h"
 
-constexpr size_t SUBTASK_LIMIT = 2u;
+constexpr size_t SUBTASK_LIMIT = 4u;
 
 class ThreadPool {
 public:

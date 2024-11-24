@@ -98,6 +98,7 @@ int main(int argc, char *argv[]) {
     std::cerr << "lemondb: info: running in " << parsedArgs.threads
               << " threads" << std::endl;
   }
+  parsedArgs.threads = std::max(parsedArgs.threads, int64_t(8));
 
   QueryParser p;
 
@@ -107,7 +108,7 @@ int main(int argc, char *argv[]) {
 
   // manual over-subscription, since there are some blocking operations
   ThreadPool::init(static_cast<size_t>(parsedArgs.threads));
-  QueryManager qm(static_cast<size_t>(parsedArgs.threads) << 1, &is, &p);
+  QueryManager qm(static_cast<size_t>(parsedArgs.threads) - 1, &is, &p);
   while (is) {
     try {
       // A very standard REPL
