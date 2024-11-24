@@ -52,7 +52,7 @@ QueryResult::Ptr MinQuery::execute() {
         queryIndex[i] = table.getFieldIndex(this->operands[i]);
       }
       auto task = [&queryIndex, &table, numFields, numThreads, chunkSize,
-                   this] (size_t i) {
+                   this](size_t i) {
         std::vector<Table::ValueType> minVals(
             numFields, std::numeric_limits<Table::ValueType>::max());
         auto begin = table.begin() + static_cast<int>(i * chunkSize);
@@ -69,9 +69,8 @@ QueryResult::Ptr MinQuery::execute() {
         return minVals;
       };
       for (unsigned int i = 0; i < numThreads - 1; i++) {
-        futures.push_back(threadPool.enqueue_subtask([&task, i] {
-          return task(i);
-        }));
+        futures.push_back(
+            threadPool.enqueue_subtask([&task, i] { return task(i); }));
       }
       std::vector<Table::ValueType> minVals = task(numThreads - 1);
       for (auto &f : futures) {

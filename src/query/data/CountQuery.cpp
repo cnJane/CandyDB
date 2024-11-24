@@ -25,7 +25,7 @@ QueryResult::Ptr CountQuery::execute() {
       // will be replaced with parsedArgs.threads later. auto detect now
       auto numThreads = SUBTASK_LIMIT;
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
-      auto task = [&table, numThreads, chunkSize, this] (size_t i) {
+      auto task = [&table, numThreads, chunkSize, this](size_t i) {
         int subCounter = 0;
         auto begin = table.begin() + static_cast<int>(i * chunkSize);
         auto end = (i == numThreads - 1) ? table.end()
@@ -39,9 +39,8 @@ QueryResult::Ptr CountQuery::execute() {
         return subCounter;
       };
       for (unsigned int i = 0; i < numThreads - 1; i++) {
-        futures.push_back(threadPool.enqueue_subtask([&task, i] {
-          return task(i);
-        }));
+        futures.push_back(
+            threadPool.enqueue_subtask([&task, i] { return task(i); }));
       }
       counter = task(numThreads - 1);
       for (auto &f : futures) {

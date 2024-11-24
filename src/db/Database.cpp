@@ -4,15 +4,15 @@
 
 #include "Database.h"
 
+#include "Table.h"
 #include <deque>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
-#include <mutex>
-#include "Table.h"
 
 std::unique_ptr<Database> Database::instance = nullptr;
 
@@ -27,10 +27,10 @@ void Database::testDuplicate(const std::string &tableName) {
 Table &Database::registerTable(Table::Ptr &&table) {
   auto name = table->name();
   {
-  std::lock_guard<std::mutex> lock(tableMutex);
-  this->testDuplicate(name);
-  auto result = this->tables.emplace(name, std::move(table));
-  return *(result.first->second);
+    std::lock_guard<std::mutex> lock(tableMutex);
+    this->testDuplicate(name);
+    auto result = this->tables.emplace(name, std::move(table));
+    return *(result.first->second);
   }
 }
 

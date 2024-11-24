@@ -36,7 +36,7 @@ QueryResult::Ptr SubQuery::execute() {
       for (size_t i = 0; i < numFields; i++) {
         fieldId[i] = table.getFieldIndex(this->operands[i]);
       }
-      auto task = [&table, threadSize, &fieldId, this] (size_t i) {
+      auto task = [&table, threadSize, &fieldId, this](size_t i) {
         Table::Iterator it_begin =
             table.begin() +
             (static_cast<int>(threadSize) * static_cast<int>(i));

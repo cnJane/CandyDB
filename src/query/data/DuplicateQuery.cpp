@@ -71,16 +71,16 @@ QueryResult::Ptr DuplicateQuery::execute() {
         auto end = (i == thread_num - 1) ? table.end()
                                          : begin + static_cast<int>(chunk_size);
         auto offset = static_cast<size_t>(begin - table.begin());
-        futures.push_back(threadPool.enqueue_subtask([offset, begin, end,
-                                                      &table, &duplicate_flags,
-                                                      this] {
-          for (auto it = begin; it != end; ++it) {
-            if (this->evalCondition(*it) &&
-                table[it->key() + "_copy"] == nullptr) { // avoid overwriting
-              duplicate_flags[offset + static_cast<size_t>(it - begin)] = 1;
-            }
-          }
-        }));
+        futures.push_back(threadPool.enqueue_subtask(
+            [offset, begin, end, &table, &duplicate_flags, this] {
+              for (auto it = begin; it != end; ++it) {
+                if (this->evalCondition(*it) &&
+                    table[it->key() + "_copy"] ==
+                        nullptr) { // avoid overwriting
+                  duplicate_flags[offset + static_cast<size_t>(it - begin)] = 1;
+                }
+              }
+            }));
       }
       for (auto &f : futures) {
         f.get();

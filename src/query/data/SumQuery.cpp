@@ -33,7 +33,7 @@ QueryResult::Ptr SumQuery::execute() {
         queryIndex[i] = table.getFieldIndex(this->operands[i]);
       }
       auto task = [&queryIndex, &table, numFields, numThreads, chunkSize,
-                   this] (size_t i) {
+                   this](size_t i) {
         std::vector<Table::ValueType> sumVals(numFields, 0);
         auto begin = table.begin() + static_cast<int>(i * chunkSize);
         auto end = (i == numThreads - 1) ? table.end()
@@ -49,9 +49,8 @@ QueryResult::Ptr SumQuery::execute() {
         return sumVals;
       };
       for (unsigned int i = 0; i < numThreads - 1; i++) {
-        futures.push_back(threadPool.enqueue_subtask([&task, i] {
-          return task(i);
-        }));
+        futures.push_back(
+            threadPool.enqueue_subtask([&task, i] { return task(i); }));
       }
       std::vector<Table::ValueType> sumVals = task(numThreads - 1);
       for (auto &f : futures) {

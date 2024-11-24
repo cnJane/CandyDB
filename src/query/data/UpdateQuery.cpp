@@ -58,7 +58,7 @@ QueryResult::Ptr UpdateQuery::execute() {
         auto &threadPool = ThreadPool::getInstance();
         auto numThreads = SUBTASK_LIMIT;
         auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
-        auto task = [&table, numThreads, chunkSize, this, &counter] (size_t i) {
+        auto task = [&table, numThreads, chunkSize, this, &counter](size_t i) {
           auto begin = table.begin() + static_cast<int>(i * chunkSize);
           auto end = (i == numThreads - 1)
                          ? table.end()
@@ -75,9 +75,8 @@ QueryResult::Ptr UpdateQuery::execute() {
           }
         };
         for (unsigned int i = 0; i < numThreads - 1; i++) {
-          futures.push_back(threadPool.enqueue_subtask([&task, i] {
-            task(i);
-          }));
+          futures.push_back(
+              threadPool.enqueue_subtask([&task, i] { task(i); }));
         }
         task(numThreads - 1);
         for (auto &f : futures) {

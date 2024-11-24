@@ -33,7 +33,7 @@ QueryResult::Ptr SwapQuery::execute() {
 
       const Table::FieldIndex field1 = table.getFieldIndex(this->operands[0]);
       const Table::FieldIndex field2 = table.getFieldIndex(this->operands[1]);
-      auto task = [&table, threadSize, field1, field2, this] (size_t i) {
+      auto task = [&table, threadSize, field1, field2, this](size_t i) {
         Table::Iterator it_begin =
             table.begin() +
             (static_cast<int>(threadSize) * static_cast<int>(i));
@@ -55,7 +55,8 @@ QueryResult::Ptr SwapQuery::execute() {
       for (unsigned int i = 0; i < threadNum - 1; i++) {
         if (threadSize * i > table.size())
           break;
-        futures.push_back(threadPool.enqueue_subtask([&task, i] { return task(i); }));
+        futures.push_back(
+            threadPool.enqueue_subtask([&task, i] { return task(i); }));
       }
       counts = task(threadNum - 1);
       for (auto &f : futures) {
