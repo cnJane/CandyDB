@@ -131,7 +131,7 @@ void Table::RebuildVectors() {
       new_data.emplace_back(data[i]);
     }
   }
-  std::vector<bool> new_deleted(new_data.size(), false);
+  std::vector<uint8_t> new_deleted(new_data.size(), false);
   data = std::move(new_data);
   keyMap = std::move(new_keyMap);
   deleted = std::move(new_deleted);
@@ -143,7 +143,8 @@ void Table::DuplicateRow(size_t index) {
   this->data.emplace_back(new_key, data[index].datum);
 }
 
-Table::SizeType Table::DuplicateRows(const std::vector<uint8_t> &duplicate_flags) {
+Table::SizeType
+Table::DuplicateRows(const std::vector<uint8_t> &duplicate_flags) {
   Table::SizeType counter = 0;
   for (size_t i = 0; i < duplicate_flags.size(); i++) {
     if (duplicate_flags[i]) {
