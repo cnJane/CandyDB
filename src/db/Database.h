@@ -8,11 +8,13 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <mutex>
 
 #include "Table.h"
 
 class Database {
 private:
+  std::mutex tableMutex;
   /**
    * A unique pointer to the global database object
    */
@@ -34,6 +36,8 @@ private:
   Database() = default;
 
 public:
+  void lockDB() { tableMutex.lock(); }
+  void unlockDB() { tableMutex.unlock(); }
   void testDuplicate(const std::string &tableName);
 
   Table &registerTable(Table::Ptr &&table);

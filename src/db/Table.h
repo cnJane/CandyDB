@@ -100,7 +100,7 @@ private:
   /** Used to keep the keys unique and provide O(1) access with key */
   std::unordered_map<KeyType, SizeType> keyMap;
   /** Mark the deleted rows */
-  std::vector<bool> deleted;
+  std::vector<uint8_t> deleted;
 
   /** The name of table */
   std::string tableName;
@@ -415,11 +415,11 @@ public:
    */
   friend std::ostream &operator<<(std::ostream &os, const Table &table);
 
-  SizeType DeleteRows(const std::vector<bool> &delete_flag);
+  SizeType DeleteRows(const std::vector<uint8_t> &delete_flag);
 
   void DuplicateRow(size_t index);
 
-  SizeType DuplicateRows(const std::vector<bool> &duplicate_flags);
+  SizeType DuplicateRows(const std::vector<uint8_t> &duplicate_flags);
 
   // TODO: remove asserts
   inline bool isDeleted(Iterator it) const {

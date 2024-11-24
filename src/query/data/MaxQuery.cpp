@@ -41,7 +41,7 @@ QueryResult::Ptr MaxQuery::execute() {
         auto begin = table.begin() + static_cast<int>(i * chunkSize);
         auto end = (i == numThreads - 1) ? table.end()
                                          : begin + static_cast<int>(chunkSize);
-        for (auto it = begin; it != end; it++) {
+        for (auto it = begin; it != end; ++it) {
           const auto &row = *it;
           if (this->evalCondition(row)) {
             for (size_t j = 0; j < numFields; j++) {

@@ -8,6 +8,7 @@
 #include <string>
 #include <unordered_map>
 #include <utility>
+#include <semaphore>
 
 #include "../db/Database.h"
 #include "management/CopyTableQuery.h"
@@ -118,7 +119,8 @@ void QueryManager::processResult(std::future<QueryResult::Ptr> *future) {
 void QueryManager::executeRead(Query::Ptr &&query) {
   auto &threadPool = ThreadPool::getInstance();
   auto tableName = query->getTargetTable();
-  std::lock_guard<std::mutex> lock(table_write[tableName]);
+  auto &sem = table_write.at(tableName);
+  sem.acquire();
   auto &db = Database::getInstance();
   auto &table = db[query->getTargetTable()];
   table.lock_read();
@@ -129,20 +131,21 @@ void QueryManager::executeRead(Query::Ptr &&query) {
     table.unlock_read();
     return res;
   }));
+  sem.release();
 }
 
 void QueryManager::executeWrite(Query::Ptr &&query) {
   auto tableName = query->getTargetTable();
-  auto &mtx = table_write[tableName];
+  auto &sem = table_write.at(tableName);
   auto &threadPool = ThreadPool::getInstance();
-  mtx.lock();
+  sem.acquire();
   // DANGEROUS! the mutex is locked and unlocked in different threads!
-  resultQueue.push(threadPool.enqueue([query = std::move(query), &mtx] {
+  resultQueue.push(threadPool.enqueue([query = std::move(query), &sem] {
     auto &db = Database::getInstance();
     auto &table = db[query->getTargetTable()];
     table.lock_write(); // wait for read to finish
     auto res = query->execute();
-    mtx.unlock();
+    sem.release();
     table.unlock_write(); // no actual use
     return res;
   }));
@@ -150,13 +153,13 @@ void QueryManager::executeWrite(Query::Ptr &&query) {
 
 void QueryManager::executeLoad(Query::Ptr &&query) {
   auto tableName = query->getTargetTable();
-  auto &mtx = table_write[tableName];
+  auto& sem = table_write.emplace(tableName, 1).first->second;
   auto &threadPool = ThreadPool::getInstance();
-  mtx.lock();
-  // DANGEROUS! the mutex is locked and unlocked in different threads!
-  resultQueue.push(threadPool.enqueue([query = std::move(query), &mtx] {
+  sem.acquire();
+  resultQueue.push(threadPool.enqueue([query = std::move(query), &sem] {
     auto res = query->execute();
-    mtx.unlock();
+    // std::cerr << "LOAD " << query->getTargetTable() << std::endl;
+    sem.release();
     return res;
   }));
 }
@@ -185,20 +188,22 @@ void QueryManager::executeReadWrite(Query::Ptr &&query) {
     auto &threadPool = ThreadPool::getInstance();
     auto readTableName = copyQuery->getTargetTable();
     auto newTableName = copyQuery->getFileName();
-    std::lock_guard<std::mutex> lock(table_write[readTableName]);
+    auto &sem = table_write.at(readTableName);
+    sem.acquire();
     auto &db = Database::getInstance();
     auto &table = db[query->getTargetTable()];
     table.lock_read();
-    auto &mtx_w = table_write[newTableName];
-    mtx_w.lock();
-    resultQueue.push(threadPool.enqueue([query = std::move(query), &mtx_w] {
+    auto& sem_w = table_write.emplace(newTableName, 1).first->second;
+    sem_w.acquire();
+    resultQueue.push(threadPool.enqueue([query = std::move(query), &sem_w] {
       auto &db = Database::getInstance();
       auto &table = db[query->getTargetTable()];
       auto res = query->execute();
       table.unlock_read();
-      mtx_w.unlock();
+      sem_w.release();
       return res;
     }));
+    sem.release();
   }
 }
 

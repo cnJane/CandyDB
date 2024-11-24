@@ -8,6 +8,7 @@
 #include <string>
 #include <thread>
 #include <unordered_map>
+#include <semaphore>
 
 #include "./QueryParser.h"
 
@@ -46,6 +47,7 @@ class QueryManager {
                     //   size_t curThreads = 0;
   size_t result_size_limit;
   size_t counter = 0;
+  std::mutex result_mutex;
   std::queue<std::future<QueryResult::Ptr>> resultQueue;
   void executeRead(Query::Ptr &&query);
   void executeWrite(Query::Ptr &&query);
@@ -54,7 +56,7 @@ class QueryManager {
   void executeListen(Query::Ptr &&query);
   void executeReadWrite(Query::Ptr &&query);
   void processResult(std::future<QueryResult::Ptr> *future);
-  std::unordered_map<std::string, std::mutex> table_write;
+  std::unordered_map<std::string, std::binary_semaphore> table_write;
 
 public:
   explicit QueryManager(size_t result_size_limit, std::istream *in,

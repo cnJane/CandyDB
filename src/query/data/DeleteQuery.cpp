@@ -32,7 +32,7 @@ QueryResult::Ptr DeleteQuery::execute() {
       std::vector<bool> delete_flag;
       delete_flag.reserve(table.size());
       delete_flag.assign(table.size(), false);
-      for (auto it = table.begin(); it != table.end(); it++) {
+      for (auto it = table.begin(); it != table.end(); ++it) {
         if (this->evalCondition(*it)) {
           // Delete
           delete_flag[static_cast<size_t>(it - table.begin())] = true;
@@ -59,7 +59,7 @@ QueryResult::Ptr DeleteQuery::execute() {
 #ifdef SHOW_TIME
       auto start = std::chrono::high_resolution_clock::now();
 #endif
-      std::vector<bool> delete_flag(table.size(), false);
+      std::vector<uint8_t> delete_flag(table.size(), 0);
 
       std::vector<std::future<void>> futures;
       auto thread_num = SUBTASK_LIMIT;
@@ -72,10 +72,10 @@ QueryResult::Ptr DeleteQuery::execute() {
         auto offset = static_cast<size_t>(begin - table.begin());
         futures.push_back(threadPool.enqueue_subtask(
             [offset, begin, end, &delete_flag, this] {
-              for (auto it = begin; it != end; it++) {
+              for (auto it = begin; it != end; ++it) {
                 // Delete only if the entry is not already marked as deleted
                 if (this->evalCondition(*it)) {
-                  delete_flag[offset + static_cast<size_t>(it - begin)] = true;
+                  delete_flag[offset + static_cast<size_t>(it - begin)] = 1;
                 }
               }
             }));
