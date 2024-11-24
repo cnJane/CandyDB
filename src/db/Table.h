@@ -420,6 +420,8 @@ public:
 
   SizeType DeleteRows(const std::vector<bool> &delete_flag);
 
+  void RebuildVectors();
+
   void DuplicateRow(size_t index);
 
   SizeType DuplicateRows(const std::vector<bool> &duplicate_flags);

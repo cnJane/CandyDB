@@ -118,6 +118,22 @@ Table::SizeType Table::DeleteRows(const std::vector<bool> &delete_flag) {
   return counter;
 }
 
+void Table::RebuildVectors() {
+  delete_count = 0;
+  std::vector<Datum> new_data;
+  std::unordered_map<KeyType, SizeType> new_keyMap;
+  for (size_t i = 0; i < this->size(); i++) {
+    if (!deleted[i]) {
+      new_keyMap.emplace(data[i].key, new_data.size());
+      new_data.emplace_back(data[i]);
+    }
+  }
+  std::vector<bool> new_deleted(new_data.size(), false);
+  data = std::move(new_data);
+  keyMap = std::move(new_keyMap);
+  deleted = std::move(new_deleted);
+}
+
 void Table::DuplicateRow(size_t index) {
   auto new_key = data[index].key + "_copy";
   this->keyMap.emplace(new_key, this->data.size());
