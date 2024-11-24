@@ -44,6 +44,7 @@ void Table::insertByIndex(const KeyType &key, std::vector<ValueType> &&data) {
     // When the key is found, overwrite if it is deleted
     if (this->deleted[this->keyMap[key]]) {
       this->deleted[this->keyMap[key]] = false;
+      delete_count--;
       this->data[this->keyMap[key]].datum = std::move(data);
       return;
     } else {
@@ -110,10 +111,30 @@ Table::SizeType Table::DeleteRows(const std::vector<bool> &delete_flag) {
   for (size_t i = 0; i < delete_flag.size(); i++) {
     if (delete_flag[i]) {
       deleted[i] = true;
+      delete_count++;
       counter++;
     }
   }
+  if (delete_count > data.size() / 10) {
+    RebuildVectors();
+  }
   return counter;
+}
+
+void Table::RebuildVectors() {
+  delete_count = 0;
+  std::vector<Datum> new_data;
+  std::unordered_map<KeyType, SizeType> new_keyMap;
+  for (size_t i = 0; i < this->size(); i++) {
+    if (!deleted[i]) {
+      new_keyMap.emplace(data[i].key, new_data.size());
+      new_data.emplace_back(data[i]);
+    }
+  }
+  std::vector<bool> new_deleted(new_data.size(), false);
+  data = std::move(new_data);
+  keyMap = std::move(new_keyMap);
+  deleted = std::move(new_deleted);
 }
 
 void Table::DuplicateRow(size_t index) {
@@ -130,6 +151,7 @@ Table::SizeType Table::DuplicateRows(const std::vector<bool> &duplicate_flags) {
       if (this->keyMap.find(new_key) != this->keyMap.end() &&
           this->isDeleted(new_key)) {
         deleted[keyMap[new_key]] = false;
+        delete_count--;
         data[keyMap[new_key]].datum = data[i].datum;
       } else {
         keyMap.emplace(new_key, data.size());
