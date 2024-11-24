@@ -60,9 +60,9 @@ QueryResult::Ptr DuplicateQuery::execute() {
 #ifdef SHOW_TIME
       auto start = std::chrono::high_resolution_clock::now();
 #endif
-      std::vector<bool> duplicate_flags(table.size(), false);
-
-      std::vector<std::future<void>> futures;
+      std::vector<
+          std::future<std::pair<std::vector<size_t>, std::vector<size_t>>>>
+          futures;
       auto thread_num = SUBTASK_LIMIT;
       auto chunk_size = static_cast<unsigned int>(table.size()) / thread_num;
 
@@ -72,25 +72,77 @@ QueryResult::Ptr DuplicateQuery::execute() {
                                          : begin + static_cast<int>(chunk_size);
         auto offset = static_cast<size_t>(begin - table.begin());
         futures.push_back(threadPool.enqueue_subtask([offset, begin, end,
-                                                      &table, &duplicate_flags,
-                                                      this] {
-          for (auto it = begin; it != end; it++) {
+                                                      &table, this] {
+          std::vector<size_t> deleted_indices;
+          std::vector<size_t> insert_indices;
+          for (auto it = begin; it != end; ++it) {
             if (this->evalCondition(*it) &&
                 table[it->key() + "_copy"] == nullptr) { // avoid overwriting
-              duplicate_flags[offset + static_cast<size_t>(it - begin)] = true;
+              if (table.CheckExistence(it)) {
+                deleted_indices.emplace_back(offset +
+                                             static_cast<size_t>(it - begin));
+              } else {
+                insert_indices.emplace_back(offset +
+                                            static_cast<size_t>(it - begin));
+              }
             }
           }
+          return std::make_pair(std::move(deleted_indices),
+                                std::move(insert_indices));
         }));
       }
+
+      std::vector<size_t> deleted_indices;
+      std::vector<size_t> insert_indices;
       for (auto &f : futures) {
-        f.get();
+        auto sub_indices = f.get();
+        deleted_indices.insert(deleted_indices.end(), sub_indices.first.begin(),
+                               sub_indices.first.end());
+        insert_indices.insert(insert_indices.end(), sub_indices.second.begin(),
+                              sub_indices.second.end());
       }
+      auto deleted_counter = deleted_indices.size();
+      auto insert_counter = insert_indices.size();
+      counter = deleted_counter + insert_counter;
+      std::vector<size_t> indices = std::move(deleted_indices);
+      indices.insert(indices.end(), insert_indices.begin(),
+                     insert_indices.end());
+
+      std::cerr << 123 << std::endl;
 
 #ifdef SHOW_TIME
       auto search_end = std::chrono::high_resolution_clock::now();
 #endif
 
-      counter = table.DuplicateRows(duplicate_flags);
+      std::vector<std::future<void>> copy_futures;
+      auto copy_chunk_size = counter / thread_num;
+
+      table.ReserveData(insert_counter);
+      for (unsigned int i = 0; i < thread_num; i++) {
+        auto begin = indices.begin() + static_cast<int>(i * copy_chunk_size);
+        auto end = (i == thread_num - 1)
+                       ? indices.end()
+                       : begin + static_cast<int>(copy_chunk_size);
+        auto offset = static_cast<size_t>(begin - indices.begin());
+        copy_futures.push_back(threadPool.enqueue_subtask(
+            [offset, begin, end, &table, deleted_counter] {
+              for (auto it = begin; it != end; ++it) {
+                if (static_cast<size_t>(it - begin) < deleted_counter) {
+                  // Overwrite deleted entry
+                  table.DuplicateDeleted(*it);
+                } else {
+                  // Insert new entry
+                  table.DuplicateInsert(
+                      *it, offset + static_cast<size_t>(it - begin) -
+                               deleted_counter);
+                }
+              }
+            }));
+      }
+
+      for (auto &f : copy_futures) {
+        f.get();
+      }
 
 #ifdef SHOW_TIME
       auto end = std::chrono::high_resolution_clock::now();

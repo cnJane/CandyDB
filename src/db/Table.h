@@ -102,6 +102,9 @@ private:
   /** Mark the deleted rows */
   std::vector<bool> deleted;
 
+  /** Mutex for the keyMap (unordered_map is not thread safe) */
+  std::mutex map_mutex;
+
   /** The name of table */
   std::string tableName;
 
@@ -417,10 +420,6 @@ public:
 
   SizeType DeleteRows(const std::vector<bool> &delete_flag);
 
-  void DuplicateRow(size_t index);
-
-  SizeType DuplicateRows(const std::vector<bool> &duplicate_flags);
-
   // TODO: remove asserts
   inline bool isDeleted(Iterator it) const {
     assert(keyMap.find(it->key()) != keyMap.end());
@@ -431,6 +430,18 @@ public:
     assert(keyMap.find(key) != keyMap.end());
     return deleted[keyMap.find(key)->second];
   }
+
+  void ReserveData(size_t extra_size);
+
+  void DuplicateRow(size_t src, size_t dest);
+
+  inline bool CheckExistence(Iterator it) const {
+    return keyMap.contains(it->key());
+  }
+
+  void DuplicateDeleted(size_t src);
+
+  void DuplicateInsert(size_t src, size_t dest);
 };
 
 std::ostream &operator<<(std::ostream &os, const Table &table);

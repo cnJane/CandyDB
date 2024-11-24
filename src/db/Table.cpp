@@ -116,28 +116,26 @@ Table::SizeType Table::DeleteRows(const std::vector<bool> &delete_flag) {
   return counter;
 }
 
-void Table::DuplicateRow(size_t index) {
-  auto new_key = data[index].key + "_copy";
-  this->keyMap.emplace(new_key, this->data.size());
-  this->data.emplace_back(new_key, data[index].datum);
+void Table::ReserveData(size_t extra_size) {
+  data.reserve(data.size() + extra_size);
+  deleted.reserve(deleted.size() + extra_size);
 }
 
-Table::SizeType Table::DuplicateRows(const std::vector<bool> &duplicate_flags) {
-  Table::SizeType counter = 0;
-  for (size_t i = 0; i < duplicate_flags.size(); i++) {
-    if (duplicate_flags[i]) {
-      auto new_key = data[i].key + "_copy";
-      if (this->keyMap.find(new_key) != this->keyMap.end() &&
-          this->isDeleted(new_key)) {
-        deleted[keyMap[new_key]] = false;
-        data[keyMap[new_key]].datum = data[i].datum;
-      } else {
-        keyMap.emplace(new_key, data.size());
-        data.emplace_back(new_key, data[i].datum);
-        deleted.emplace_back(false);
-      }
-      counter++;
-    }
-  }
-  return counter;
+void Table::DuplicateDeleted(size_t src) {
+  auto new_key = data[src].key + "_copy";
+  auto dest = keyMap.find(new_key)->second;
+  data[dest].key = new_key;
+  data[dest].datum = data[src].datum;
+  deleted[dest] = false;
+}
+
+void Table::DuplicateInsert(size_t src, size_t dest) {
+  auto new_key = data[src].key + "_copy";
+  data[dest].key = new_key;
+  data[dest].datum = data[src].datum;
+  deleted[dest] = false;
+
+  // unordered_map is not thread safe
+  std::lock_guard<std::mutex> lock(map_mutex);
+  keyMap.emplace(new_key, dest);
 }
