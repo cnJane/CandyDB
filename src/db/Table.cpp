@@ -115,6 +115,9 @@ Table::SizeType Table::DeleteRows(const std::vector<bool> &delete_flag) {
       counter++;
     }
   }
+  if (delete_count > data.size() / 10) {
+    RebuildVectors();
+  }
   return counter;
 }
 
