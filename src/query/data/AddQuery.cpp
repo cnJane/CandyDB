@@ -22,7 +22,7 @@ QueryResult::Ptr AddQuery::execute() {
     auto result = initCondition(table);
     int counts = 0;
     if (result.second) {
-      unsigned int threadNum = SUBTASK_LIMIT;
+      constexpr unsigned int threadNum = SUBTASK_LIMIT;
       // if (threadNum > static_cast<unsigned int>(table.size()))
       //   threadNum = static_cast<unsigned int>(table.size());
       auto threadSize = table.size() / threadNum;

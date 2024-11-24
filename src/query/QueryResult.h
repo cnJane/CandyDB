@@ -96,8 +96,8 @@ public:
     this->disp = display;
   }
 
-  explicit SuccessMsgResult(const std::string &msg, bool display = true)
-      : msg(msg), disp(display) {}
+  explicit SuccessMsgResult(std::string msg, bool display = true)
+      : msg(std::move(msg)), disp(display) {}
 
   explicit SuccessMsgResult(const char *qname) {
     this->msg = R"(Query "?" success.)"_f % qname;

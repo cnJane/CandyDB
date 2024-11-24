@@ -27,7 +27,7 @@ void Database::testDuplicate(const std::string &tableName) {
 Table &Database::registerTable(Table::Ptr &&table) {
   auto name = table->name();
   {
-    std::lock_guard<std::mutex> lock(tableMutex);
+    std::lock_guard<std::mutex> const lock(tableMutex);
     this->testDuplicate(name);
     auto result = this->tables.emplace(name, std::move(table));
     return *(result.first->second);
@@ -142,7 +142,7 @@ Table &Database::loadTableFromStream(std::istream &is,
 
   // throw error if tableName duplicates
   {
-    std::lock_guard<std::mutex> lock(tableMutex);
+    std::lock_guard<std::mutex> const lock(tableMutex);
     db.testDuplicate(tableName);
   }
   if (!(std::getline(is, line))) {

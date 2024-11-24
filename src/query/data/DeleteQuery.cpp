@@ -13,7 +13,7 @@
 
 QueryResult::Ptr DeleteQuery::execute() {
   using std::literals::string_literals::operator""s;
-  if (this->operands.size() != 0)
+  if (!this->operands.empty())
     return std::make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());

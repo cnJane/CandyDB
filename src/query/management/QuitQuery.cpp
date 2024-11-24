@@ -13,7 +13,7 @@ std::string QuitQuery::toString() { return "QUERY = Quit"; }
 
 QueryResult::Ptr QuitQuery::execute() {
   auto &db = Database::getInstance();
-  db.exit();
+  Database::exit();
   // might not reach here, but we want to keep the consistency of queries
   return std::make_unique<SuccessMsgResult>(qname);
 }

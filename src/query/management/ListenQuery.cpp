@@ -9,8 +9,8 @@ std::string ListenQuery::toString() { return "QUERY = Quit"; }
 
 QueryResult::Ptr ListenQuery::execute() {
   std::string file_name;
-  size_t pos = file_to_listen.find_last_of("/");
-  if (pos != std::string::npos) {
+  if (const size_t pos = file_to_listen.find_last_of('/');
+      pos != std::string::npos) {
     file_name = file_to_listen.substr(pos + 1);
   } else {
     file_name = file_to_listen;

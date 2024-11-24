@@ -9,7 +9,7 @@
 
 QueryResult::Ptr CountQuery::execute() {
   using std::literals::string_literals::operator""s;
-  if (this->operands.size() != 0)
+  if (!this->operands.empty())
     return std::make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
@@ -38,6 +38,7 @@ QueryResult::Ptr CountQuery::execute() {
         }
         return subCounter;
       };
+      futures.reserve(numThreads - 1);
       for (unsigned int i = 0; i < numThreads - 1; i++) {
         futures.push_back(
             threadPool.enqueue_subtask([&task, i] { return task(i); }));

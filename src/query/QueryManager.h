@@ -32,13 +32,13 @@ public:
 
 private:
   static std::unique_ptr<ThreadPool> instance;
-  void work(std::stop_token stop_token);
+  void work(const std::stop_token &stop_token);
   std::queue<std::function<void()>> subtasks;
   std::queue<std::function<void()>> tasks;
   std::vector<std::jthread> threads;
   std::mutex queue_mutex;
   std::condition_variable_any condition;
-  bool stop;
+  bool stop{};
 };
 
 class QueryManager {
@@ -73,10 +73,10 @@ auto ThreadPool::enqueue_subtask(F &&f, Args &&...args)
 
   auto task = std::make_shared<std::packaged_task<return_type()>>(
       [args = std::make_tuple(std::forward<Args>(args)...),
-       f = std::move(f)]() { return std::apply(f, args); });
+       f = std::forward<F>(f)]() { return std::apply(f, args); });
 
   {
-    std::lock_guard<std::mutex> lock(queue_mutex);
+    std::lock_guard<std::mutex> const lock(queue_mutex);
     if (stop) {
       throw std::runtime_error("ThreadPool stopped");
     }

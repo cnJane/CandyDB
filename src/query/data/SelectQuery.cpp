@@ -13,7 +13,7 @@
 
 QueryResult::Ptr SelectQuery::execute() {
   using std::literals::string_literals::operator""s;
-  if (this->operands.size() < 1) // There must have KEY
+  if (this->operands.empty()) // There must have KEY
     return std::make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
@@ -33,6 +33,7 @@ QueryResult::Ptr SelectQuery::execute() {
       for (auto it = table.begin(); it != table.end(); ++it) {
         if (this->evalCondition(*it)) {
           std::vector<Table::ValueType> selectedFields;
+          selectedFields.reserve(numFields - 1);
           for (size_t i = 0; i < numFields - 1; i++) {
             selectedFields.push_back((*it)[queryIndex[i]]);
           }

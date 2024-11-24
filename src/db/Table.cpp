@@ -11,12 +11,12 @@
 #include "Database.h"
 
 void Table::lock_read() {
-  std::lock_guard<std::mutex> lock(access_mutex);
+  std::lock_guard<std::mutex> const lock(access_mutex);
   ++read_count;
 }
 
 void Table::unlock_read() {
-  std::lock_guard<std::mutex> lock(access_mutex);
+  std::lock_guard<std::mutex> const lock(access_mutex);
   if (--read_count == 0) {
     read_cv.notify_one();
   }

@@ -48,6 +48,7 @@ QueryResult::Ptr SumQuery::execute() {
         }
         return sumVals;
       };
+      futures.reserve(numThreads - 1);
       for (unsigned int i = 0; i < numThreads - 1; i++) {
         futures.push_back(
             threadPool.enqueue_subtask([&task, i] { return task(i); }));

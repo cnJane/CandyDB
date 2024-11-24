@@ -34,7 +34,9 @@ void ThreadPool::init(size_t threadLimit) {
   auto &instance = getInstance();
   for (size_t i = 0; i < threadLimit; ++i) {
     instance.threads.emplace_back(
-        [&instance](std::stop_token stop_token) { instance.work(stop_token); });
+        [&instance](const std::stop_token &stop_token) {
+          instance.work(stop_token);
+        });
   }
 }
 
@@ -45,7 +47,7 @@ ThreadPool &ThreadPool::getInstance() {
   return *instance;
 }
 
-void ThreadPool::work(std::stop_token stop_token) {
+void ThreadPool::work(const std::stop_token &stop_token) {
   while (!stop_token.stop_requested()) {
     std::function<void()> task;
     {
@@ -74,10 +76,10 @@ auto ThreadPool::enqueue(F &&f, Args &&...args)
 
   auto task = std::make_shared<std::packaged_task<return_type()>>(
       [args = std::make_tuple(std::forward<Args>(args)...),
-       f = std::move(f)]() { return std::apply(f, args); });
+       f = std::forward<F>(f)]() { return std::apply(f, args); });
 
   {
-    std::lock_guard<std::mutex> lock(queue_mutex);
+    std::lock_guard<std::mutex> const lock(queue_mutex);
     if (stop) {
       throw std::runtime_error("ThreadPool stopped");
     }
@@ -91,7 +93,7 @@ auto ThreadPool::enqueue(F &&f, Args &&...args)
 // the destructor joins all threads
 inline ThreadPool::~ThreadPool() {
   {
-    std::unique_lock<std::mutex> lock(queue_mutex);
+    std::unique_lock<std::mutex> const lock(queue_mutex);
     stop = true;
   }
   condition.notify_all();

@@ -82,9 +82,9 @@ public:
 
   Table &copyTableMulti(const std::string &tableNameOld,
                         const std::string &tableNameNew,
-                        const unsigned int numThreads);
+                        unsigned int numThreads);
 
-  void exit();
+  static void exit();
 };
 
 #endif // PROJECT_DB_H
