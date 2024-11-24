@@ -149,10 +149,15 @@ QueryResult::Ptr DuplicateQuery::execute() {
       auto search_duration =
           std::chrono::duration_cast<std::chrono::microseconds>(search_end -
                                                                 start);
+      auto copy_duration =
+          std::chrono::duration_cast<std::chrono::microseconds>(end -
+                                                                search_end);
       auto duration =
           std::chrono::duration_cast<std::chrono::microseconds>(end - start);
-      std::cout << "Search: " << search_duration.count() << "us" << std::endl;
-      std::cout << "Total: " << duration.count() << "us" << std::endl;
+      std::cerr << "----- Time Report on DUPLICATE -----\n";
+      std::cerr << "Search: " << search_duration.count() << "us" << std::endl;
+      std::cerr << "Copy: " << copy_duration.count() << "us" << std::endl;
+      std::cerr << "Total: " << duration.count() << "us" << std::endl;
 #endif
 #endif
     }
