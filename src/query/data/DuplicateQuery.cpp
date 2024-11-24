@@ -65,35 +65,32 @@ QueryResult::Ptr DuplicateQuery::execute() {
           futures;
       auto thread_num = SUBTASK_LIMIT;
       auto chunk_size = static_cast<unsigned int>(table.size()) / thread_num;
-
-      for (unsigned int i = 0; i < thread_num; i++) {
+      auto task = [&table, this, thread_num, chunk_size](size_t i) {
         auto begin = table.begin() + static_cast<int>(i * chunk_size);
         auto end = (i == thread_num - 1) ? table.end()
                                          : begin + static_cast<int>(chunk_size);
-        auto offset = static_cast<size_t>(begin - table.begin());
-        futures.push_back(threadPool.enqueue_subtask([offset, begin, end,
-                                                      &table, this] {
-          std::vector<size_t> deleted_indices;
-          std::vector<size_t> insert_indices;
-          for (auto it = begin; it != end; ++it) {
-            if (this->evalCondition(*it) &&
-                table[it->key() + "_copy"] == nullptr) { // avoid overwriting
-              if (table.CheckDuplicateTargetExistence(it)) {
-                deleted_indices.emplace_back(offset +
-                                             static_cast<size_t>(it - begin));
-              } else {
-                insert_indices.emplace_back(offset +
-                                            static_cast<size_t>(it - begin));
-              }
+        std::vector<size_t> deleted_indices;
+        std::vector<size_t> insert_indices;
+        for (auto it = begin; it != end; ++it) {
+          if (this->evalCondition(*it) &&
+              table[it->key() + "_copy"] == nullptr) { // avoid overwriting
+            if (table.CheckDuplicateTargetExistence(it)) {
+              deleted_indices.emplace_back(
+                  static_cast<size_t>(it - table.begin()));
+            } else {
+              insert_indices.emplace_back(
+                  static_cast<size_t>(it - table.begin()));
             }
           }
-          return std::make_pair(std::move(deleted_indices),
-                                std::move(insert_indices));
-        }));
-      }
+        }
+        return std::make_pair(std::move(deleted_indices),
+                              std::move(insert_indices));
+      };
 
-      std::vector<size_t> deleted_indices;
-      std::vector<size_t> insert_indices;
+      for (unsigned int i = 0; i < thread_num - 1; i++) {
+        futures.push_back(threadPool.enqueue_subtask([&task, i] { return task(i); }));
+      }
+      auto [deleted_indices, insert_indices] = task(thread_num - 1);
       for (auto &f : futures) {
         auto sub_indices = f.get();
         deleted_indices.insert(deleted_indices.end(), sub_indices.first.begin(),
@@ -104,45 +101,74 @@ QueryResult::Ptr DuplicateQuery::execute() {
       auto deleted_counter = deleted_indices.size();
       auto insert_counter = insert_indices.size();
       counter = deleted_counter + insert_counter;
-      std::vector<size_t> indices = std::move(deleted_indices);
-      indices.insert(indices.end(), insert_indices.begin(),
-                     insert_indices.end());
+      // std::vector<size_t> indices = std::move(deleted_indices);
+      // indices.insert(indices.end(), insert_indices.begin(),
+      //                insert_indices.end());
 
 #ifdef SHOW_TIME
       auto search_end = std::chrono::high_resolution_clock::now();
 #endif
-
-      std::vector<std::future<void>> copy_futures;
-      auto copy_chunk_size = counter / thread_num;
-
       auto original_size = table.size();
       table.ReserveData(insert_counter);
+      std::vector<std::future<void>> copy_futures;
+      auto copy_chunk_size = counter / thread_num;
       for (unsigned int i = 0; i < thread_num; i++) {
-        auto begin = indices.begin() + static_cast<int>(i * copy_chunk_size);
-        auto end = (i == thread_num - 1)
-                       ? indices.end()
-                       : begin + static_cast<int>(copy_chunk_size);
-        auto offset = static_cast<size_t>(begin - indices.begin());
         copy_futures.push_back(threadPool.enqueue_subtask(
-            [offset, begin, end, &table, deleted_counter, original_size] {
-              for (auto it = begin; it != end; ++it) {
-                if (static_cast<size_t>(it - begin) <
-                    deleted_counter) { // Overwrite deleted entry
-                  table.DuplicateDeleted(*it);
-                } else {
-                  // Insert new entry
-                  table.DuplicateInsert(*it,
-                                        original_size + offset +
-                                            static_cast<size_t>(it - begin) -
-                                            deleted_counter);
-                }
+            [&table, &insert_indices, original_size, copy_chunk_size, i, thread_num]() {
+              size_t start = i * copy_chunk_size;
+              size_t end =  (i == thread_num - 1)
+                                ? insert_indices.size()
+                                : start + copy_chunk_size;
+              for (size_t j = start; j < end; j++) {
+                table.DuplicateInsert(insert_indices[j], original_size + j);
               }
             }));
       }
 
+      for (auto src : deleted_indices) {
+        table.DuplicateDeleted(src);
+      }
+
+      auto tb_begin = table.begin();
+
+      size_t end = insert_indices.size();
+      for (size_t idx = 0; idx < end; idx++) {
+        table.insert_to_key_map((tb_begin + static_cast<int>(insert_indices[idx]))->key() + "_copy", idx + original_size);
+      }
+
+      // std::vector<std::future<void>> copy_futures;
+      // auto copy_chunk_size = counter / thread_num;
       for (auto &f : copy_futures) {
         f.get();
       }
+      
+      
+      // for (unsigned int i = 0; i < thread_num; i++) {
+      //   auto begin = indices.begin() + static_cast<int>(i * copy_chunk_size);
+      //   auto end = (i == thread_num - 1)
+      //                  ? indices.end()
+      //                  : begin + static_cast<int>(copy_chunk_size);
+      //   auto offset = static_cast<size_t>(begin - indices.begin());
+      //   copy_futures.push_back(threadPool.enqueue_subtask(
+      //       [offset, begin, end, &table, deleted_counter, original_size] {
+      //         for (auto it = begin; it != end; ++it) {
+      //           if (static_cast<size_t>(it - begin) <
+      //               deleted_counter) { // Overwrite deleted entry
+      //             table.DuplicateDeleted(*it);
+      //           } else {
+      //             // Insert new entry
+      //             table.DuplicateInsert(*it,
+      //                                   original_size + offset +
+      //                                       static_cast<size_t>(it - begin) -
+      //                                       deleted_counter);
+      //           }
+      //         }
+      //       }));
+      // }
+
+      // for (auto &f : copy_futures) {
+      //   f.get();
+      // }
 
 #ifdef SHOW_TIME
       auto end = std::chrono::high_resolution_clock::now();

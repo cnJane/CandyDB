@@ -136,6 +136,6 @@ void Table::DuplicateInsert(size_t src, size_t dest) {
   deleted[dest] = false;
 
   // unordered_map is not thread safe
-  std::lock_guard<std::mutex> lock(map_mutex);
-  keyMap.emplace(new_key, dest);
+  // std::lock_guard<std::mutex> lock(map_mutex);
+  // keyMap.emplace(new_key, dest);
 }

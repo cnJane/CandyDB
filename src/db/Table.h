@@ -103,12 +103,13 @@ private:
   std::vector<bool> deleted;
 
   /** Mutex for the keyMap (unordered_map is not thread safe) */
-  std::mutex map_mutex;
+  // std::mutex map_mutex;
 
   /** The name of table */
   std::string tableName;
 
 public:
+  void insert_to_key_map(const KeyType &key, const SizeType &index) { keyMap.emplace(key, index); }
   typedef std::unique_ptr<Table> Ptr;
 
   /**
