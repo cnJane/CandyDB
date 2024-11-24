@@ -97,6 +97,8 @@ public:
    * @return
    */
   bool evalCondition(const Table::Object &object);
+  bool evalCondition(const Table::Object &object,
+                     std::vector<int> &delete_reason, size_t index);
   bool evalConditionNoDeleteCheck(const Table::Object &object);
 
   // /**

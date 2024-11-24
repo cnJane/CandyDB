@@ -77,6 +77,33 @@ bool ComplexQuery::evalCondition(const Table::Object &object) {
   return ret;
 }
 
+bool ComplexQuery::evalCondition(const Table::Object &object,
+                                 std::vector<int> &delete_reason,
+                                 size_t index) {
+  auto &db = Database::getInstance();
+  auto &table = db[targetTable];
+  // evalCondition is only called for objects in the table
+  // So no need to check existence
+  if (table.isDeleted(object.key())) {
+    delete_reason[index] = 2;
+    return false;
+  }
+  bool ret = true;
+  for (const auto &cond : condition) {
+    if (cond.field != "KEY") {
+      ret = ret && cond.comp(object[cond.fieldId], cond.valueParsed);
+    } else {
+      ret = ret && (object.key() == cond.value);
+    }
+  }
+  if (!ret) {
+    delete_reason[index] = 3;
+  } else {
+    delete_reason[index] = 1;
+  }
+  return ret;
+}
+
 bool ComplexQuery::evalConditionNoDeleteCheck(const Table::Object &object) {
   bool ret = true;
   for (const auto &cond : condition) {

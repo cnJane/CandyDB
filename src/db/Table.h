@@ -423,14 +423,16 @@ public:
 
   // TODO: remove asserts
   inline bool isDeleted(Iterator it) const {
-    assert(keyMap.find(it->key()) != keyMap.end());
+    // assert(keyMap.find(it->key()) != keyMap.end());
     return deleted[keyMap.find(it->key())->second];
   }
 
   inline bool isDeleted(KeyType key) const {
-    assert(keyMap.find(key) != keyMap.end());
+    // assert(keyMap.find(key) != keyMap.end());
     return deleted[keyMap.find(key)->second];
   }
+
+  inline bool isDeleted(size_t i) const { return deleted[i]; }
 };
 
 std::ostream &operator<<(std::ostream &os, const Table &table);
