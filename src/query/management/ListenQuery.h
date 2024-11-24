@@ -14,8 +14,7 @@ class ListenQuery : public Query {
 
 public:
   ListenQuery(std::string file_to_listen)
-      : file_to_listen(std::move(file_to_listen)),
-        success(true) {}
+      : file_to_listen(std::move(file_to_listen)), success(true) {}
 
   QueryResult::Ptr execute() override;
 

@@ -49,7 +49,8 @@ Query::Ptr FakeQueryBuilder::tryExtractQuery(TokenizedQueryString *query) {
   return this->nextBuilder->tryExtractQuery(query);
 }
 
-Query::Ptr ManageTableQueryBuilder::tryExtractQuery(TokenizedQueryString *query) {
+Query::Ptr
+ManageTableQueryBuilder::tryExtractQuery(TokenizedQueryString *query) {
   if (query->token.size() == 2) {
     if (query->token.front() == "LOAD") {
       auto &db = Database::getInstance();
@@ -74,7 +75,7 @@ Query::Ptr ManageTableQueryBuilder::tryExtractQuery(TokenizedQueryString *query)
   }
   if (query->token.size() == 4) {
     if (query->token.front() == "LISTEN") {
-     return std::make_unique<ListenQuery>(query->token[2]);
+      return std::make_unique<ListenQuery>(query->token[2]);
     }
   }
   return this->nextBuilder->tryExtractQuery(query);
