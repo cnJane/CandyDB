@@ -8,15 +8,12 @@
 #include <string>
 #include <vector>
 
-#include "../../db/Database.h"
 #include "../QueryManager.h"
 #include "../QueryResult.h"
 
-QueryResult::Ptr MinQuery::execute() {
+QueryResult::Ptr MinQuery::execute(Table& table) {
   using std::literals::string_literals::operator""s;
-  Database &db = Database::getInstance();
   try {
-    auto &table = db[this->targetTable];
     auto &threadPool = ThreadPool::getInstance();
     // single thread ver
     // will be modified later

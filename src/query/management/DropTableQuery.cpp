@@ -9,10 +9,10 @@
 
 #include "../../db/Database.h"
 
-QueryResult::Ptr DropTableQuery::execute() {
+QueryResult::Ptr DropTableQuery::execute(Table& table) {
   using std::literals::string_literals::operator""s;
-  Database &db = Database::getInstance();
   try {
+    auto &db = Database::getInstance();
     db.dropTable(this->targetTable);
     return std::make_unique<SuccessMsgResult>(qname);
   } catch (const TableNameNotFound &e) {

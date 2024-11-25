@@ -8,13 +8,13 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
-#include <mutex>
+#include <shared_mutex>
 
 #include "Table.h"
 
 class Database {
 private:
-  std::mutex tableMutex;
+  std::shared_mutex tableMutex;
   /**
    * A unique pointer to the global database object
    */
@@ -39,6 +39,10 @@ public:
   void lockDB() { tableMutex.lock(); }
   void unlockDB() { tableMutex.unlock(); }
   void testDuplicate(const std::string &tableName);
+
+  Table &registerTableName(const std::string &tableName);
+
+  Table::Ptr loadFromStreamAsPtr(std::istream &is, const std::string& source);
 
   Table &registerTable(Table::Ptr &&table);
 

@@ -4,18 +4,15 @@
 #include <memory>
 #include <string>
 
-#include "../../db/Database.h"
 #include "../QueryManager.h"
 
-QueryResult::Ptr CountQuery::execute() {
+QueryResult::Ptr CountQuery::execute(Table& table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() != 0)
     return std::make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
-  Database &db = Database::getInstance();
   try {
-    auto &table = db[this->targetTable];
     auto &threadPool = ThreadPool::getInstance();
     // task-based multi-thread version
     auto result = initCondition(table);

@@ -11,7 +11,7 @@
 
 std::string QuitQuery::toString() { return "QUERY = Quit"; }
 
-QueryResult::Ptr QuitQuery::execute() {
+QueryResult::Ptr QuitQuery::execute(Table& table) {
   auto &db = Database::getInstance();
   db.exit();
   // might not reach here, but we want to keep the consistency of queries

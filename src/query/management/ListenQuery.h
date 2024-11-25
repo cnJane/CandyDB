@@ -17,7 +17,8 @@ public:
       : Query(std::move(table)), file_to_listen(std::move(file_to_listen)),
         success(true) {}
 
-  QueryResult::Ptr execute() override;
+  QueryResult::Ptr execute(Table& table) override;
+  QueryResult::Ptr execute_noarg();
 
   std::string toString() override;
 

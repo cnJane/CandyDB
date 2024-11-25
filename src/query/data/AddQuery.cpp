@@ -5,19 +5,16 @@
 #include <string>
 #include <vector>
 
-#include "../../db/Database.h"
 #include "../../db/Table.h"
 #include "../QueryManager.h"
 
-QueryResult::Ptr AddQuery::execute() {
+QueryResult::Ptr AddQuery::execute(Table& table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.empty())
     return std::make_unique<ErrorMsgResult>(qname, this->targetTable.c_str(),
                                             "No operand (? operands)."_f %
                                                 operands.size());
-  Database &db = Database::getInstance();
   try {
-    Table &table = db[this->targetTable];
     auto &threadPool = ThreadPool::getInstance();
     auto result = initCondition(table);
     int counts = 0;

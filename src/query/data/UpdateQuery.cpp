@@ -7,19 +7,16 @@
 #include <string>
 #include <vector>
 
-#include "../../db/Database.h"
 #include "../QueryManager.h"
 
-QueryResult::Ptr UpdateQuery::execute() {
+QueryResult::Ptr UpdateQuery::execute(Table& table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() != 2)
     return std::make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
-  Database &db = Database::getInstance();
   std::atomic<Table::SizeType> counter = 0;
   try {
-    auto &table = db[this->targetTable];
     if (this->operands[0] == "KEY") {
       this->keyValue = this->operands[1];
     } else {

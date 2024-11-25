@@ -13,6 +13,8 @@
 #include "../db/Database.h"
 #include "management/CopyTableQuery.h"
 #include "management/ListenQuery.h"
+#include "management/LoadTableQuery.h"
+#include "management/ListenQuery.h"
 
 // auto detect if threadLimit is 0
 // inline ThreadPool::ThreadPool(size_t threadLimit) : stop(false) {
@@ -98,8 +100,7 @@ inline ThreadPool::~ThreadPool() {
   threads.clear(); // nice feature of jthread
 }
 
-void QueryManager::processResult(std::future<QueryResult::Ptr> *future) {
-  auto result = future->get();
+void QueryManager::processResult(QueryResult::Ptr result) {
   std::cout << ++counter << "\n";
   if (result->success()) {
     if (result->display()) {
@@ -116,6 +117,11 @@ void QueryManager::processResult(std::future<QueryResult::Ptr> *future) {
   }
 }
 
+void QueryManager::processResult(std::future<QueryResult::Ptr> *future) {
+  auto result = future->get();
+  processResult(std::move(result));
+}
+
 void QueryManager::executeRead(Query::Ptr &&query) {
   auto &threadPool = ThreadPool::getInstance();
   auto tableName = query->getTargetTable();
@@ -124,10 +130,8 @@ void QueryManager::executeRead(Query::Ptr &&query) {
   auto &db = Database::getInstance();
   auto &table = db[query->getTargetTable()];
   table.lock_read();
-  resultQueue.push(threadPool.enqueue([query = std::move(query)] {
-    auto &db = Database::getInstance();
-    auto &table = db[query->getTargetTable()];
-    auto res = query->execute();
+  resultQueue.push(threadPool.enqueue([query = std::move(query), &table] {
+    auto res = query->execute(table);
     table.unlock_read();
     return res;
   }));
@@ -139,12 +143,12 @@ void QueryManager::executeWrite(Query::Ptr &&query) {
   auto &sem = table_write.at(tableName);
   auto &threadPool = ThreadPool::getInstance();
   sem.acquire();
+  auto &db = Database::getInstance();
+  auto &table = db[query->getTargetTable()];
   // DANGEROUS! the mutex is locked and unlocked in different threads!
-  resultQueue.push(threadPool.enqueue([query = std::move(query), &sem] {
-    auto &db = Database::getInstance();
-    auto &table = db[query->getTargetTable()];
+  resultQueue.push(threadPool.enqueue([query = std::move(query), &sem, &table] {
     table.lock_write(); // wait for read to finish
-    auto res = query->execute();
+    auto res = query->execute(table);
     sem.release();
     table.unlock_write(); // no actual use
     return res;
@@ -156,8 +160,10 @@ void QueryManager::executeLoad(Query::Ptr &&query) {
   auto& sem = table_write.emplace(tableName, 1).first->second;
   auto &threadPool = ThreadPool::getInstance();
   sem.acquire();
-  resultQueue.push(threadPool.enqueue([query = std::move(query), &sem] {
-    auto res = query->execute();
+  auto &db = Database::getInstance();
+  auto &table = db.registerTableName(tableName);
+  resultQueue.push(threadPool.enqueue([query = std::move(query), &sem, &table] {
+    auto res = query->execute(table);
     // std::cerr << "LOAD " << query->getTargetTable() << std::endl;
     sem.release();
     return res;
@@ -176,7 +182,12 @@ void QueryManager::executeListen(Query::Ptr &&query) {
     } else {
       in->rdbuf(new_fin.rdbuf());
     }
-    query->execute();
+    auto listen_query = dynamic_cast<ListenQuery *>(query.get());
+    if (listen_query) {
+      auto res = listen_query->execute_noarg();
+      processResult(std::move(res));
+    }
+    std::cerr << "Invalid query type for executeListen\n";
   } else {
     std::cerr << "Invalid query type for executeListen\n";
   }
@@ -195,13 +206,16 @@ void QueryManager::executeReadWrite(Query::Ptr &&query) {
     table.lock_read();
     auto& sem_w = table_write.emplace(newTableName, 1).first->second;
     sem_w.acquire();
-    resultQueue.push(threadPool.enqueue([query = std::move(query), &sem_w] {
-      auto &db = Database::getInstance();
-      auto &table = db[query->getTargetTable()];
-      auto res = query->execute();
-      table.unlock_read();
-      sem_w.release();
-      return res;
+    auto& destTable = db.registerTableName(newTableName);
+    resultQueue.push(threadPool.enqueue([query = std::move(query), &sem_w, &table, &destTable] {
+      auto copy_query = dynamic_cast<CopyTableQuery *>(query.get());
+      if (copy_query) {
+        auto res = copy_query->execute_rw(table, destTable);
+        table.unlock_read();
+        sem_w.release();
+        return res;
+      }
+      throw std::runtime_error("Invalid query type for executeReadWrite");
     }));
     sem.release();
   }
@@ -214,7 +228,34 @@ void QueryManager::executeQuit(Query::Ptr &&query) {
   }
   std::cout.flush();
   std::cerr.flush();
-  query->execute();
+  exit(0);
+}
+
+void QueryManager::executeDrop(Query::Ptr &&query) {
+  auto tableName = query->getTargetTable();
+  auto &sem = table_write.at(tableName);
+  sem.acquire();
+  auto &db = Database::getInstance();
+  auto p_res = query->execute(db[tableName]);
+  std::promise<QueryResult::Ptr> promise;
+  resultQueue.push(promise.get_future());
+  promise.set_value(std::move(p_res));
+  sem.release();
+}
+
+// debug queries have to be executed saperately
+// such that the output will not be messed up
+void QueryManager::executeDebug(Query::Ptr &&query) {
+  while (!resultQueue.empty()) {
+    processResult(&resultQueue.front());
+    resultQueue.pop();
+  }
+  std::cout.flush();
+  std::cerr.flush();
+  auto& db = Database::getInstance();
+  auto& table = db[query->getTargetTable()];
+  auto p_res = query->execute(table);
+  processResult(std::move(p_res));
 }
 
 void QueryManager::execute(const std::string &queryStr) {
@@ -236,6 +277,10 @@ void QueryManager::execute(const std::string &queryStr) {
     executeListen(std::move(query));
   } else if (type == QueryType::QUIT) {
     executeQuit(std::move(query));
+  } else if (type == QueryType::DROP) {
+    executeDrop(std::move(query));
+  } else if (type == QueryType::DEBUG) {
+    executeDebug(std::move(query));
   } else {
     std::cerr << "Invalid query type\n";
   }

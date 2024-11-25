@@ -18,7 +18,7 @@ public:
   DumpTableQuery(std::string table, std::string filename)
       : Query(std::move(table)), fileName(std::move(filename)) {}
 
-  QueryResult::Ptr execute() override;
+  QueryResult::Ptr execute(Table& table) override;
 
   std::string toString() override;
 

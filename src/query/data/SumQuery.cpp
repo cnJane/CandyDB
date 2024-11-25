@@ -6,7 +6,6 @@
 #include <string>
 #include <vector>
 
-#include "../../db/Database.h"
 #include "../QueryManager.h"
 #include "../QueryResult.h"
 
@@ -14,11 +13,9 @@ std::string SumQuery::toString() {
   return "QUERY = SUM " + this->targetTable + "\"";
 }
 
-QueryResult::Ptr SumQuery::execute() {
+QueryResult::Ptr SumQuery::execute(Table& table) {
   using std::literals::string_literals::operator""s;
-  Database &db = Database::getInstance();
   try {
-    auto &table = db[this->targetTable];
     auto &threadPool = ThreadPool::getInstance();
     // task-based multi-thread version
     auto result = initCondition(table);

@@ -131,7 +131,7 @@ void Table::RebuildVectors() {
       new_data.emplace_back(data[i]);
     }
   }
-  std::vector<bool> new_deleted(new_data.size(), false);
+  std::vector<uint8_t> new_deleted(new_data.size(), 0);
   data = std::move(new_data);
   keyMap = std::move(new_keyMap);
   deleted = std::move(new_deleted);
@@ -162,4 +162,24 @@ Table::SizeType Table::DuplicateRows(const std::vector<uint8_t> &duplicate_flags
     }
   }
   return counter;
+}
+
+void Table::copyFrom(const Table &table) {
+  fields = table.fields;
+  fieldMap = table.fieldMap;
+  data = table.data;
+  keyMap = table.keyMap;
+  deleted = table.deleted;
+  delete_count = table.delete_count;
+  tableName = table.tableName;
+}
+
+void Table::copyFrom(Table &&table) {
+  fields = std::move(table.fields);
+  fieldMap = std::move(table.fieldMap);
+  data = std::move(table.data);
+  keyMap = std::move(table.keyMap);
+  deleted = std::move(table.deleted);
+  delete_count = table.delete_count;
+  tableName = std::move(table.tableName);
 }

@@ -8,13 +8,10 @@
 #include <memory>
 #include <string>
 
-#include "../../db/Database.h"
 
-QueryResult::Ptr PrintTableQuery::execute() {
+QueryResult::Ptr PrintTableQuery::execute(Table& table) {
   using std::literals::string_literals::operator""s;
-  const Database &db = Database::getInstance();
   try {
-    const auto &table = db[this->targetTable];
     std::cout << "================\n";
     std::cout << "TABLE = ";
     std::cout << table;

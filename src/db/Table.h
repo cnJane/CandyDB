@@ -319,6 +319,8 @@ public:
     }
   }
 
+  void copyFrom(const Table &table);
+  void copyFrom(Table&& table);
   /**
    * Find the index of a field in the fieldMap
    * @param field

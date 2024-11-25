@@ -9,11 +9,10 @@
 
 #include "../../db/Database.h"
 
-QueryResult::Ptr TruncateTableQuery::execute() {
+QueryResult::Ptr TruncateTableQuery::execute(Table& table) {
   using std::literals::string_literals::operator""s;
-  Database &db = Database::getInstance();
   try {
-    db.truncateTable(this->targetTable);
+    table.clear();
     return std::make_unique<SuccessMsgResult>(qname);
   } catch (const TableNameNotFound &e) {
     return std::make_unique<ErrorMsgResult>(qname, targetTable,

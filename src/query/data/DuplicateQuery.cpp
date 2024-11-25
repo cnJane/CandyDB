@@ -6,19 +6,17 @@
 #include <utility>
 #include <vector>
 
-#include "../../db/Database.h"
+
 #include "../QueryManager.h"
 
-QueryResult::Ptr DuplicateQuery::execute() {
+QueryResult::Ptr DuplicateQuery::execute(Table& table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() != 0)
     return std::make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
-  Database &db = Database::getInstance();
   try {
     Table::SizeType counter = 0;
-    auto &table = db[this->targetTable];
     auto result = initCondition(table);
     auto &threadPool = ThreadPool::getInstance();
     if (result.second) {

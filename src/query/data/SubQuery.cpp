@@ -5,20 +5,17 @@
 #include <string>
 #include <vector>
 
-#include "../../db/Database.h"
 #include "../../db/Table.h"
 #include "../QueryManager.h"
 
-QueryResult::Ptr SubQuery::execute() {
+QueryResult::Ptr SubQuery::execute(Table& table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() < 2) {
     return std::make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
   }
-  Database &db = Database::getInstance();
   try {
-    auto &table = db[this->targetTable];
     auto result = initCondition(table);
     auto &threadPool = ThreadPool::getInstance();
     int counts = 0;
