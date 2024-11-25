@@ -9,6 +9,7 @@
 #include <sstream>
 
 #include "Database.h"
+#include "../query/QueryManager.h"
 
 void Table::lock_read() {
   std::lock_guard<std::mutex> lock(access_mutex);
@@ -128,12 +129,20 @@ void Table::RebuildVectors() {
   new_keyMap.reserve(data.size() - delete_count);
   size_t new_size = 0;
   size_t data_size = data.size();
+  ThreadPool& threadPool = ThreadPool::getInstance();
+  auto fut = threadPool.enqueue_subtask([this, data_size, &new_data] {
+    for (size_t i = 0; i < data_size; i++) {
+      if (!deleted[i]) {
+        new_data.emplace_back(data[i]);
+      }
+    }
+  });
   for (size_t i = 0; i < data_size; i++) {
     if (!deleted[i]) {
       new_keyMap.emplace(data[i].key, new_size++);
-      new_data.emplace_back(data[i]);
     }
   }
+  fut.get();
   delete_count = 0;
   std::vector<uint8_t> new_deleted(new_data.size(), 0);
   data = std::move(new_data);

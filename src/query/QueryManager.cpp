@@ -40,7 +40,7 @@ void ThreadPool::init(size_t threadLimit) {
     instance.threads.emplace_back(
         [&instance](std::stop_token stop_token) { instance.work(stop_token); });
   }
-  subtask_limit = threadLimit / 2;
+  subtask_limit = std::max(threadLimit - 2ul, 1ul);
 }
 
 ThreadPool &ThreadPool::getInstance() {
