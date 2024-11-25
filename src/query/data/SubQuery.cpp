@@ -21,10 +21,9 @@ QueryResult::Ptr SubQuery::execute(Table& table) {
     int counts = 0;
     if (result.second) {
       unsigned int threadNum = SUBTASK_LIMIT;
-      if (threadNum > static_cast<unsigned int>(table.size()))
-        threadNum = static_cast<unsigned int>(table.size());
-      auto threadSize = table.size() / threadNum;
-      threadSize += (table.size() % threadNum != 0);
+      // if (threadNum > static_cast<unsigned int>(table.size()))
+      //   threadNum = static_cast<unsigned int>(table.size());
+      auto chunkSize = table.size() / threadNum;
 
       std::vector<std::future<int>> futures;
 
@@ -33,20 +32,16 @@ QueryResult::Ptr SubQuery::execute(Table& table) {
       for (size_t i = 0; i < numFields; i++) {
         fieldId[i] = table.getFieldIndex(this->operands[i]);
       }
-      auto task = [&table, threadSize, &fieldId, this] (size_t i) {
+      auto task = [&table, chunkSize, &fieldId, this, threadNum] (size_t i) {
         Table::Iterator it_begin =
             table.begin() +
-            (static_cast<int>(threadSize) * static_cast<int>(i));
-        Table::Iterator it_end;
-        if ((it_begin + static_cast<int>(threadSize)) > table.end()) {
-          it_end = table.end();
-        } else {
-          it_end = it_begin + static_cast<int>(threadSize);
-        }
+            (static_cast<int>(chunkSize) * static_cast<int>(i));
+        Table::Iterator it_end = (i == threadNum - 1) ? table.end()
+                                                       : it_begin + (int)chunkSize;
         int count = 0;
         auto dest = fieldId.back();
-        for (auto &it = it_begin; it != it_end; ++it) {
-          if (this->evalCondition(*it)) {
+        for (auto it = it_begin; it != it_end; ++it) {
+          if (this->evalCondition(*it, table)) {
             auto itId = fieldId.begin();
             auto temp = (*it)[*itId];
             for (++itId; itId != fieldId.end() - 1; ++itId) {
@@ -59,8 +54,6 @@ QueryResult::Ptr SubQuery::execute(Table& table) {
         return count;
       };
       for (unsigned int i = 0; i < threadNum - 1; i++) {
-        if (threadSize * i > table.size())
-          break;
         futures.push_back(
             threadPool.enqueue_subtask([&task, i] { return task(i); }));
       }

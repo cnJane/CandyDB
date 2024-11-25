@@ -100,7 +100,7 @@ inline ThreadPool::~ThreadPool() {
   threads.clear(); // nice feature of jthread
 }
 
-void QueryManager::processResult(QueryResult::Ptr result) {
+void QueryManager::processResult(QueryResult::Ptr&& result) {
   std::cout << ++counter << "\n";
   if (result->success()) {
     if (result->display()) {
@@ -144,7 +144,7 @@ void QueryManager::executeWrite(Query::Ptr &&query) {
   auto &threadPool = ThreadPool::getInstance();
   sem.acquire();
   auto &db = Database::getInstance();
-  auto &table = db[query->getTargetTable()];
+  auto &table = db[tableName];
   // DANGEROUS! the mutex is locked and unlocked in different threads!
   resultQueue.push(threadPool.enqueue([query = std::move(query), &sem, &table] {
     table.lock_write(); // wait for read to finish
@@ -236,10 +236,13 @@ void QueryManager::executeDrop(Query::Ptr &&query) {
   auto &sem = table_write.at(tableName);
   sem.acquire();
   auto &db = Database::getInstance();
-  auto p_res = query->execute(db[tableName]);
+  auto &table = db[tableName];
+  table.lock_write();
+  auto p_res = query->execute(table);
   std::promise<QueryResult::Ptr> promise;
   resultQueue.push(promise.get_future());
   promise.set_value(std::move(p_res));
+  table.unlock_write();
   sem.release();
 }
 

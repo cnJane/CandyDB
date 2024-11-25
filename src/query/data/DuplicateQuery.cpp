@@ -26,7 +26,7 @@ QueryResult::Ptr DuplicateQuery::execute(Table& table) {
 #endif
       std::vector<long> duplicate_indices;
       for (auto it = table.begin(); it != table.end(); ++it) {
-        if (this->evalCondition(*it)) {
+        if (this->evalCondition(*it, table)) {
           // Duplicate
           auto key = it->key() + "_copy";
           if (table[key] == nullptr) { // avoid overwriting
@@ -73,7 +73,7 @@ QueryResult::Ptr DuplicateQuery::execute(Table& table) {
                                                       &table, &duplicate_flags,
                                                       this] {
           for (auto it = begin; it != end; ++it) {
-            if (this->evalCondition(*it) &&
+            if (this->evalCondition(*it, table) &&
                 table[it->key() + "_copy"] == nullptr) { // avoid overwriting
               duplicate_flags[offset + static_cast<size_t>(it - begin)] = 1;
             }

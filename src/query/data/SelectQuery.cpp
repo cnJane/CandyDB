@@ -28,7 +28,7 @@ QueryResult::Ptr SelectQuery::execute(Table& table) {
         queryIndex[i] = table.getFieldIndex(this->operands[i + 1]);
       }
       for (auto it = table.begin(); it != table.end(); ++it) {
-        if (this->evalCondition(*it)) {
+        if (this->evalCondition(*it, table)) {
           std::vector<Table::ValueType> selectedFields;
           for (size_t i = 0; i < numFields - 1; i++) {
             selectedFields.push_back((*it)[queryIndex[i]]);

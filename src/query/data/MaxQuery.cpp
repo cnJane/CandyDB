@@ -40,7 +40,7 @@ QueryResult::Ptr MaxQuery::execute(Table& table) {
                                          : begin + static_cast<int>(chunkSize);
         for (auto it = begin; it != end; ++it) {
           const auto &row = *it;
-          if (this->evalCondition(row)) {
+          if (this->evalCondition(row, table)) {
             for (size_t j = 0; j < numFields; j++) {
               maxVals[j] = std::max(maxVals[j], row[queryIndex[j]]);
             }

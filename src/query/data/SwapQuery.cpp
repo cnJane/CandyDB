@@ -21,28 +21,21 @@ QueryResult::Ptr SwapQuery::execute(Table& table) {
     int counts = 0;
     if (result.second) {
       unsigned int threadNum = SUBTASK_LIMIT;
-      if (threadNum > static_cast<unsigned int>(table.size()))
-        threadNum = static_cast<unsigned int>(table.size());
-      auto threadSize = table.size() / threadNum;
-      threadSize += (table.size() % threadNum != 0);
+      auto chunkSize = table.size() / threadNum;
 
       std::vector<std::future<int>> futures;
 
       const Table::FieldIndex field1 = table.getFieldIndex(this->operands[0]);
       const Table::FieldIndex field2 = table.getFieldIndex(this->operands[1]);
-      auto task = [&table, threadSize, field1, field2, this] (size_t i) {
+      auto task = [&table, chunkSize, field1, field2, this, threadNum] (size_t i) {
         Table::Iterator it_begin =
             table.begin() +
-            (static_cast<int>(threadSize) * static_cast<int>(i));
-        Table::Iterator it_end;
-        if ((it_begin + static_cast<int>(threadSize)) > table.end()) {
-          it_end = table.end();
-        } else {
-          it_end = it_begin + static_cast<int>(threadSize);
-        }
+            (static_cast<int>(chunkSize) * static_cast<int>(i));
+        Table::Iterator it_end = (i == threadNum - 1) ? table.end()
+                                                       : it_begin + (int)chunkSize;
         int count = 0;
-        for (auto &it = it_begin; it != it_end; ++it) {
-          if (this->evalCondition(*it)) {
+        for (auto it = it_begin; it != it_end; ++it) {
+          if (this->evalCondition(*it, table)) {
             std::swap((*it)[field1], (*it)[field2]);
             count++;
           }
@@ -50,8 +43,6 @@ QueryResult::Ptr SwapQuery::execute(Table& table) {
         return count;
       };
       for (unsigned int i = 0; i < threadNum - 1; i++) {
-        if (threadSize * i > table.size())
-          break;
         futures.push_back(threadPool.enqueue_subtask([&task, i] { return task(i); }));
       }
       counts = task(threadNum - 1);

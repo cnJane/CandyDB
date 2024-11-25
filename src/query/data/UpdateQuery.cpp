@@ -42,7 +42,7 @@ QueryResult::Ptr UpdateQuery::execute(Table& table) {
         //    std::cout << cond.field << " " << cond.op << " " << cond.value <<
         //    std::endl; std::cout.flush();
         //  }
-        if (obj && this->evalCondition(*obj)) {
+        if (obj && this->evalCondition(*obj, table)) {
           if (this->keyValue.empty()) {
             obj->get(this->fieldId) = this->fieldValue;
           } else {
@@ -61,7 +61,7 @@ QueryResult::Ptr UpdateQuery::execute(Table& table) {
                          ? table.end()
                          : begin + static_cast<int>(chunkSize);
           for (auto it = begin; it != end; ++it) {
-            if (this->evalCondition(*it)) {
+            if (this->evalCondition(*it, table)) {
               if (this->keyValue.empty()) {
                 (*it)[this->fieldId] = this->fieldValue;
               } else {

@@ -30,7 +30,7 @@ QueryResult::Ptr DeleteQuery::execute(Table& table) {
       delete_flag.reserve(table.size());
       delete_flag.assign(table.size(), false);
       for (auto it = table.begin(); it != table.end(); ++it) {
-        if (this->evalCondition(*it)) {
+        if (this->evalCondition(*it, table)) {
           // Delete
           delete_flag[static_cast<size_t>(it - table.begin())] = true;
         }
@@ -68,10 +68,10 @@ QueryResult::Ptr DeleteQuery::execute(Table& table) {
                                          : begin + static_cast<int>(chunk_size);
         auto offset = static_cast<size_t>(begin - table.begin());
         futures.push_back(threadPool.enqueue_subtask(
-            [offset, begin, end, &delete_flag, this] {
+            [offset, begin, end, &delete_flag, this, &table] {
               for (auto it = begin; it != end; ++it) {
                 // Delete only if the entry is not already marked as deleted
-                if (this->evalCondition(*it)) {
+                if (this->evalCondition(*it, table)) {
                   delete_flag[offset + static_cast<size_t>(it - begin)] = 1;
                 }
               }

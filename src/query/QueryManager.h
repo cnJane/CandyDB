@@ -58,7 +58,7 @@ class QueryManager {
   void executeDrop(Query::Ptr &&query);
   void executeDebug(Query::Ptr &&query);
   void processResult(std::future<QueryResult::Ptr> *future);
-  void processResult(QueryResult::Ptr result);
+  void processResult(QueryResult::Ptr &&result);
   std::unordered_map<std::string, std::binary_semaphore> table_write;
 
 public:
