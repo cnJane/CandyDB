@@ -147,7 +147,8 @@ void Table::DuplicateRow(size_t index) {
   this->data.emplace_back(new_key, data[index].datum);
 }
 
-Table::SizeType Table::DuplicateRows(const std::vector<uint8_t> &duplicate_flags) {
+Table::SizeType
+Table::DuplicateRows(const std::vector<uint8_t> &duplicate_flags) {
   Table::SizeType counter = 0;
   for (size_t i = 0; i < duplicate_flags.size(); i++) {
     if (duplicate_flags[i]) {

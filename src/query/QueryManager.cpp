@@ -5,10 +5,10 @@
 #include <future>
 #include <iostream>
 #include <queue>
+#include <semaphore>
 #include <string>
 #include <unordered_map>
 #include <utility>
-#include <semaphore>
 
 #include "../db/Database.h"
 #include "management/CopyTableQuery.h"
@@ -70,8 +70,8 @@ void ThreadPool::work(std::stop_token stop_token) {
 
 // add new work item to the pool
 template <class F, class... Args>
-auto ThreadPool::enqueue(F &&f,
-                         Args &&...args) -> std::future<decltype(f(args...))> {
+auto ThreadPool::enqueue(F &&f, Args &&...args)
+    -> std::future<decltype(f(args...))> {
   using return_type = decltype(f(args...));
 
   auto task = std::make_shared<std::packaged_task<return_type()>>(
@@ -157,7 +157,7 @@ void QueryManager::executeWrite(Query::Ptr &&query) {
 
 void QueryManager::executeLoad(Query::Ptr &&query) {
   auto tableName = query->getTargetTable();
-  auto& sem = table_write.emplace(tableName, 1).first->second;
+  auto &sem = table_write.emplace(tableName, 1).first->second;
   auto &threadPool = ThreadPool::getInstance();
   sem.acquire();
   auto &db = Database::getInstance();
@@ -204,7 +204,7 @@ void QueryManager::executeReadWrite(Query::Ptr &&query) {
     auto &db = Database::getInstance();
     auto &table = db[query->getTargetTable()];
     table.lock_read();
-    auto& sem_w = table_write.emplace(newTableName, 1).first->second;
+    auto &sem_w = table_write.emplace(newTableName, 1).first->second;
     sem_w.acquire();
     auto& destTable = db.registerTableName(newTableName);
     resultQueue.push(threadPool.enqueue([query = std::move(query), &sem_w, &table, &destTable] {

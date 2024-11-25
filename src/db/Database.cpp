@@ -4,15 +4,15 @@
 
 #include "Database.h"
 
+#include "Table.h"
 #include <deque>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
-#include <mutex>
-#include "Table.h"
 
 std::unique_ptr<Database> Database::instance = nullptr;
 

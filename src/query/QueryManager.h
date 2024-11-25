@@ -5,10 +5,10 @@
 
 #include <future>
 #include <queue>
+#include <semaphore>
 #include <string>
 #include <thread>
 #include <unordered_map>
-#include <semaphore>
 
 #include "./QueryParser.h"
 
@@ -24,8 +24,8 @@ public:
   auto enqueue(F &&f, Args &&...args) -> std::future<decltype(f(args...))>;
 
   template <class F, class... Args>
-  auto enqueue_subtask(F &&f,
-                       Args &&...args) -> std::future<decltype(f(args...))>;
+  auto enqueue_subtask(F &&f, Args &&...args)
+      -> std::future<decltype(f(args...))>;
   ThreadPool(const ThreadPool &) = delete;
   ThreadPool &operator=(const ThreadPool &) = delete;
   ~ThreadPool();
