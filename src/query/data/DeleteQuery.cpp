@@ -59,7 +59,7 @@ QueryResult::Ptr DeleteQuery::execute(Table& table) {
       std::vector<uint8_t> delete_flag(table.size(), 0);
 
       std::vector<std::future<void>> futures;
-      auto thread_num = SUBTASK_LIMIT;
+      auto thread_num = threadPool.get_subtask_limit();
       auto chunk_size = static_cast<unsigned int>(table.size()) / thread_num;
 
       for (unsigned int i = 0; i < thread_num; i++) {

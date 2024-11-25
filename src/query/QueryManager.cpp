@@ -29,6 +29,8 @@
 // }
 std::unique_ptr<ThreadPool> ThreadPool::instance = nullptr;
 
+size_t ThreadPool::subtask_limit = 1;
+
 void ThreadPool::init(size_t threadLimit) {
   if (threadLimit == 0) {
     threadLimit = std::thread::hardware_concurrency();
@@ -38,6 +40,7 @@ void ThreadPool::init(size_t threadLimit) {
     instance.threads.emplace_back(
         [&instance](std::stop_token stop_token) { instance.work(stop_token); });
   }
+  subtask_limit = threadLimit / 2;
 }
 
 ThreadPool &ThreadPool::getInstance() {

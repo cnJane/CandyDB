@@ -20,7 +20,7 @@ QueryResult::Ptr SubQuery::execute(Table& table) {
     auto &threadPool = ThreadPool::getInstance();
     int counts = 0;
     if (result.second) {
-      unsigned int threadNum = SUBTASK_LIMIT;
+      size_t threadNum = threadPool.get_subtask_limit();
       // if (threadNum > static_cast<unsigned int>(table.size()))
       //   threadNum = static_cast<unsigned int>(table.size());
       auto chunkSize = table.size() / threadNum;

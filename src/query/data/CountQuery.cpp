@@ -20,7 +20,7 @@ QueryResult::Ptr CountQuery::execute(Table& table) {
     if (result.second) {
       std::vector<std::future<int>> futures;
       // will be replaced with parsedArgs.threads later. auto detect now
-      auto numThreads = SUBTASK_LIMIT;
+      auto numThreads = threadPool.get_subtask_limit();
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
       auto task = [&table, numThreads, chunkSize, this](size_t i) {
         int subCounter = 0;

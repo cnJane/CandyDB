@@ -19,6 +19,9 @@ public:
   // should be called before any other function if want to specify threadLimit
   static void init(size_t threadLimit);
   static ThreadPool &getInstance();
+  inline size_t get_subtask_limit() {
+    return subtask_limit;
+  }
   ThreadPool() = default;
   template <class F, class... Args>
   auto enqueue(F &&f, Args &&...args) -> std::future<decltype(f(args...))>;
@@ -33,6 +36,7 @@ public:
 private:
   static std::unique_ptr<ThreadPool> instance;
   void work(std::stop_token stop_token);
+  static size_t subtask_limit;
   std::queue<std::function<void()>> subtasks;
   std::queue<std::function<void()>> tasks;
   std::vector<std::jthread> threads;

@@ -53,7 +53,7 @@ QueryResult::Ptr UpdateQuery::execute(Table& table) {
       } else {
         std::vector<std::future<void>> futures;
         auto &threadPool = ThreadPool::getInstance();
-        auto numThreads = SUBTASK_LIMIT;
+        auto numThreads = threadPool.get_subtask_limit();
         auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
         auto task = [&table, numThreads, chunkSize, this, &counter](size_t i) {
           auto begin = table.begin() + static_cast<int>(i * chunkSize);
