@@ -8,19 +8,16 @@
 #include <string>
 #include <vector>
 
-#include "../../db/Database.h"
 #include "../QueryManager.h"
 
-QueryResult::Ptr DeleteQuery::execute() {
+QueryResult::Ptr DeleteQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() != 0)
     return std::make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
-  Database &db = Database::getInstance();
   try {
     Table::SizeType counter = 0;
-    auto &table = db[this->targetTable];
     auto result = initCondition(table);
     auto &threadPool = ThreadPool::getInstance();
     if (result.second) {
@@ -33,7 +30,7 @@ QueryResult::Ptr DeleteQuery::execute() {
       delete_flag.reserve(table.size());
       delete_flag.assign(table.size(), false);
       for (auto it = table.begin(); it != table.end(); ++it) {
-        if (this->evalCondition(*it)) {
+        if (this->evalCondition(*it, table)) {
           // Delete
           delete_flag[static_cast<size_t>(it - table.begin())] = true;
         }
@@ -62,7 +59,7 @@ QueryResult::Ptr DeleteQuery::execute() {
       std::vector<uint8_t> delete_flag(table.size(), 0);
 
       std::vector<std::future<void>> futures;
-      auto thread_num = SUBTASK_LIMIT;
+      auto thread_num = threadPool.get_subtask_limit();
       auto chunk_size = static_cast<unsigned int>(table.size()) / thread_num;
 
       for (unsigned int i = 0; i < thread_num; i++) {
@@ -71,10 +68,10 @@ QueryResult::Ptr DeleteQuery::execute() {
                                          : begin + static_cast<int>(chunk_size);
         auto offset = static_cast<size_t>(begin - table.begin());
         futures.push_back(threadPool.enqueue_subtask(
-            [offset, begin, end, &delete_flag, this] {
+            [offset, begin, end, &delete_flag, this, &table] {
               for (auto it = begin; it != end; ++it) {
                 // Delete only if the entry is not already marked as deleted
-                if (this->evalCondition(*it)) {
+                if (this->evalCondition(*it, table)) {
                   delete_flag[offset + static_cast<size_t>(it - begin)] = 1;
                 }
               }

@@ -3,10 +3,13 @@
 //
 
 #include "Query.h"
-#include "../db/Database.h"
+
 #include <cassert>
+#include <iostream>
 #include <unordered_map>
 #include <utility>
+
+#include "../db/Database.h"
 
 std::pair<std::string, bool> ComplexQuery::initCondition(const Table &table) {
   const std::unordered_map<std::string, int> opmap{
@@ -58,9 +61,7 @@ std::pair<std::string, bool> ComplexQuery::initCondition(const Table &table) {
   return result;
 }
 
-bool ComplexQuery::evalCondition(const Table::Object &object) {
-  auto &db = Database::getInstance();
-  auto &table = db[targetTable];
+bool ComplexQuery::evalCondition(const Table::Object &object, Table &table) {
   // evalCondition is only called for objects in the table
   // So no need to check existence
   if (table.isDeleted(object.key())) {
@@ -69,6 +70,10 @@ bool ComplexQuery::evalCondition(const Table::Object &object) {
   bool ret = true;
   for (const auto &cond : condition) {
     if (cond.field != "KEY") {
+      if (cond.fieldId < 0 || cond.fieldId >= 200u) {
+        std::cerr << "idx out of range" << cond.fieldId << std::endl;
+        throw IllFormedQueryCondition("Field index out of range");
+      }
       ret = ret && cond.comp(object[cond.fieldId], cond.valueParsed);
     } else {
       ret = ret && (object.key() == cond.value);

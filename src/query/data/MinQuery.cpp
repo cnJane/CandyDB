@@ -8,15 +8,12 @@
 #include <string>
 #include <vector>
 
-#include "../../db/Database.h"
 #include "../QueryManager.h"
 #include "../QueryResult.h"
 
-QueryResult::Ptr MinQuery::execute() {
+QueryResult::Ptr MinQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
-  Database &db = Database::getInstance();
   try {
-    auto &table = db[this->targetTable];
     auto &threadPool = ThreadPool::getInstance();
     // single thread ver
     // will be modified later
@@ -45,7 +42,7 @@ QueryResult::Ptr MinQuery::execute() {
       auto numFields = this->operands.size();
       std::vector<std::future<std::vector<Table::ValueType>>> futures;
       // will be replaced with parsedArgs.threads later. auto detect now
-      auto numThreads = SUBTASK_LIMIT;
+      auto numThreads = threadPool.get_subtask_limit();
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
       std::vector<Table::FieldIndex> queryIndex(numFields);
       for (size_t i = 0; i < numFields; i++) {
@@ -60,7 +57,7 @@ QueryResult::Ptr MinQuery::execute() {
                                          : begin + static_cast<int>(chunkSize);
         for (auto it = begin; it != end; ++it) {
           const auto &row = *it;
-          if (this->evalCondition(row)) {
+          if (this->evalCondition(row, table)) {
             for (size_t j = 0; j < numFields; j++) {
               minVals[j] = std::min(minVals[j], row[queryIndex[j]]);
             }

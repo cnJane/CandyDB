@@ -7,19 +7,16 @@
 #include <string>
 #include <vector>
 
-#include "../../db/Database.h"
 #include "../QueryManager.h"
 
-QueryResult::Ptr UpdateQuery::execute() {
+QueryResult::Ptr UpdateQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() != 2)
     return std::make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
-  Database &db = Database::getInstance();
   std::atomic<Table::SizeType> counter = 0;
   try {
-    auto &table = db[this->targetTable];
     if (this->operands[0] == "KEY") {
       this->keyValue = this->operands[1];
     } else {
@@ -45,7 +42,7 @@ QueryResult::Ptr UpdateQuery::execute() {
         //    std::cout << cond.field << " " << cond.op << " " << cond.value <<
         //    std::endl; std::cout.flush();
         //  }
-        if (obj && this->evalCondition(*obj)) {
+        if (obj && this->evalCondition(*obj, table)) {
           if (this->keyValue.empty()) {
             obj->get(this->fieldId) = this->fieldValue;
           } else {
@@ -56,7 +53,7 @@ QueryResult::Ptr UpdateQuery::execute() {
       } else {
         std::vector<std::future<void>> futures;
         auto &threadPool = ThreadPool::getInstance();
-        auto numThreads = SUBTASK_LIMIT;
+        auto numThreads = threadPool.get_subtask_limit();
         auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
         auto task = [&table, numThreads, chunkSize, this, &counter](size_t i) {
           auto begin = table.begin() + static_cast<int>(i * chunkSize);
@@ -64,7 +61,7 @@ QueryResult::Ptr UpdateQuery::execute() {
                          ? table.end()
                          : begin + static_cast<int>(chunkSize);
           for (auto it = begin; it != end; ++it) {
-            if (this->evalCondition(*it)) {
+            if (this->evalCondition(*it, table)) {
               if (this->keyValue.empty()) {
                 (*it)[this->fieldId] = this->fieldValue;
               } else {

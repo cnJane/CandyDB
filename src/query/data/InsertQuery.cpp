@@ -10,19 +10,16 @@
 #include <utility>
 #include <vector>
 
-#include "../../db/Database.h"
 #include "../QueryManager.h"
 #include "../QueryResult.h"
 
-QueryResult::Ptr InsertQuery::execute() {
+QueryResult::Ptr InsertQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.empty())
     return std::make_unique<ErrorMsgResult>(qname, this->targetTable.c_str(),
                                             "No operand (? operands)."_f %
                                                 operands.size());
-  Database &db = Database::getInstance();
   try {
-    auto &table = db[this->targetTable];
     auto &key = this->operands.front();
     std::vector<Table::ValueType> data;
     data.reserve(this->operands.size() - 1);

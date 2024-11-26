@@ -15,7 +15,7 @@ class QuitQuery : public Query {
 public:
   QuitQuery() = default;
 
-  QueryResult::Ptr execute() override;
+  QueryResult::Ptr execute(Table &table) override;
 
   std::string toString() override;
 

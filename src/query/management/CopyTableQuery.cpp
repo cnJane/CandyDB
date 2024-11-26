@@ -8,16 +8,15 @@
 #include <memory>
 #include <string>
 
-#include "../../db/Database.h"
+#include "../../db/Table.h"
 
-QueryResult::Ptr CopyTableQuery::execute() {
+QueryResult::Ptr CopyTableQuery::execute_rw(Table &srcTable, Table &destTable) {
   using std::literals::string_literals::operator""s;
-  Database &db = Database::getInstance();
   try {
     // will be replaced with parsedArgs.threads later. auto detect now
     // auto numThreads = thread::hardware_concurrency();
     // db.copyTableMulti(targetTable, this->fileName, numThreads);
-    db.copyTable(targetTable, this->fileName);
+    destTable.copyFrom(srcTable);
     return std::make_unique<SuccessMsgResult>(qname, targetTable);
   } catch (const TableNameNotFound &e) {
     return std::make_unique<ErrorMsgResult>(qname, targetTable,

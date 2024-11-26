@@ -6,7 +6,6 @@
 #include <string>
 #include <vector>
 
-#include "../../db/Database.h"
 #include "../QueryManager.h"
 #include "../QueryResult.h"
 
@@ -14,11 +13,9 @@ std::string SumQuery::toString() {
   return "QUERY = SUM " + this->targetTable + "\"";
 }
 
-QueryResult::Ptr SumQuery::execute() {
+QueryResult::Ptr SumQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
-  Database &db = Database::getInstance();
   try {
-    auto &table = db[this->targetTable];
     auto &threadPool = ThreadPool::getInstance();
     // task-based multi-thread version
     auto result = initCondition(table);
@@ -26,7 +23,7 @@ QueryResult::Ptr SumQuery::execute() {
     if (result.second) {
       std::vector<std::future<std::vector<Table::ValueType>>> futures;
       // will be replaced with parsedArgs.threads later. auto detect now
-      auto numThreads = SUBTASK_LIMIT;
+      auto numThreads = threadPool.get_subtask_limit();
       auto chunkSize = static_cast<unsigned int>(table.size()) / numThreads;
       std::vector<Table::FieldIndex> queryIndex(numFields);
       for (size_t i = 0; i < numFields; i++) {
@@ -40,7 +37,7 @@ QueryResult::Ptr SumQuery::execute() {
                                          : begin + static_cast<int>(chunkSize);
         for (auto it = begin; it != end; ++it) {
           const auto &row = *it;
-          if (this->evalCondition(row)) {
+          if (this->evalCondition(row, table)) {
             for (size_t j = 0; j < numFields; j++) {
               sumVals[j] += row[queryIndex[j]];
             }

@@ -8,17 +8,14 @@
 #include <memory>
 #include <string>
 
-#include "../../db/Database.h"
-
-QueryResult::Ptr DumpTableQuery::execute() {
-  const auto &db = Database::getInstance();
+QueryResult::Ptr DumpTableQuery::execute(Table &table) {
   try {
     std::ofstream outfile(this->fileName);
     if (!outfile.is_open()) {
       return std::make_unique<ErrorMsgResult>(qname, "Cannot open file '?'"_f %
                                                          this->fileName);
     }
-    outfile << db[this->targetTable];
+    outfile << table;
     outfile.close();
     return std::make_unique<SuccessMsgResult>(qname, targetTable);
   } catch (const std::exception &e) {

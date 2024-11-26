@@ -18,7 +18,10 @@ public:
   explicit CopyTableQuery(std::string table, std::string fileName)
       : Query(std::move(table)), fileName(std::move(fileName)) {}
 
-  QueryResult::Ptr execute() override;
+  QueryResult::Ptr execute(Table &table) override {
+    throw std::logic_error("This function should not be called");
+  }
+  QueryResult::Ptr execute_rw(Table &srcTable, Table &destTable);
 
   std::string toString() override;
 

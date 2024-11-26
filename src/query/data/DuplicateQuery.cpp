@@ -6,19 +6,16 @@
 #include <utility>
 #include <vector>
 
-#include "../../db/Database.h"
 #include "../QueryManager.h"
 
-QueryResult::Ptr DuplicateQuery::execute() {
+QueryResult::Ptr DuplicateQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() != 0)
     return std::make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
-  Database &db = Database::getInstance();
   try {
     Table::SizeType counter = 0;
-    auto &table = db[this->targetTable];
     auto result = initCondition(table);
     auto &threadPool = ThreadPool::getInstance();
     if (result.second) {
@@ -28,7 +25,7 @@ QueryResult::Ptr DuplicateQuery::execute() {
 #endif
       std::vector<long> duplicate_indices;
       for (auto it = table.begin(); it != table.end(); ++it) {
-        if (this->evalCondition(*it)) {
+        if (this->evalCondition(*it, table)) {
           // Duplicate
           auto key = it->key() + "_copy";
           if (table[key] == nullptr) { // avoid overwriting
@@ -63,25 +60,30 @@ QueryResult::Ptr DuplicateQuery::execute() {
       std::vector<uint8_t> duplicate_flags(table.size(), 0);
 
       std::vector<std::future<void>> futures;
-      auto thread_num = SUBTASK_LIMIT;
+      auto thread_num = threadPool.get_subtask_limit();
       auto chunk_size = static_cast<unsigned int>(table.size()) / thread_num;
-
-      for (unsigned int i = 0; i < thread_num; i++) {
+      auto task = [&table, this, thread_num, chunk_size,
+                   &duplicate_flags](size_t i) {
         auto begin = table.begin() + static_cast<int>(i * chunk_size);
         auto end = (i == thread_num - 1) ? table.end()
                                          : begin + static_cast<int>(chunk_size);
-        auto offset = static_cast<size_t>(begin - table.begin());
-        futures.push_back(threadPool.enqueue_subtask(
-            [offset, begin, end, &table, &duplicate_flags, this] {
-              for (auto it = begin; it != end; ++it) {
-                if (this->evalCondition(*it) &&
-                    table[it->key() + "_copy"] ==
-                        nullptr) { // avoid overwriting
-                  duplicate_flags[offset + static_cast<size_t>(it - begin)] = 1;
-                }
-              }
-            }));
+        auto tb_begin = table.begin();
+        for (auto it = begin; it != end; ++it) {
+          if (this->evalCondition(*it, table)) {
+            auto new_key = it->key() + "_copy";
+            if (this->evalCondition(*it, table) &&
+                table[it->key() + "_copy"] == nullptr) { // avoid overwriting
+              duplicate_flags[static_cast<size_t>(it - tb_begin)] = 1;
+            }
+          }
+        }
+      };
+
+      for (unsigned int i = 0; i < thread_num - 1; i++) {
+        futures.push_back(
+            threadPool.enqueue_subtask([&task, i] { return task(i); }));
       }
+      task(thread_num - 1);
       for (auto &f : futures) {
         f.get();
       }

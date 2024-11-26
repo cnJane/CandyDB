@@ -18,7 +18,7 @@ public:
   explicit LoadTableQuery(std::string table, std::string fileName)
       : Query(std::move(table)), fileName(std::move(fileName)) {}
 
-  QueryResult::Ptr execute() override;
+  QueryResult::Ptr execute(Table &table) override;
 
   std::string toString() override;
 

@@ -19,13 +19,14 @@ public:
   // should be called before any other function if want to specify threadLimit
   static void init(size_t threadLimit);
   static ThreadPool &getInstance();
+  inline size_t get_subtask_limit() { return subtask_limit; }
   ThreadPool() = default;
   template <class F, class... Args>
   auto enqueue(F &&f, Args &&...args) -> std::future<decltype(f(args...))>;
 
   template <class F, class... Args>
-  auto enqueue_subtask(F &&f, Args &&...args)
-      -> std::future<decltype(f(args...))>;
+  auto enqueue_subtask(F &&f,
+                       Args &&...args) -> std::future<decltype(f(args...))>;
   ThreadPool(const ThreadPool &) = delete;
   ThreadPool &operator=(const ThreadPool &) = delete;
   ~ThreadPool();
@@ -33,6 +34,7 @@ public:
 private:
   static std::unique_ptr<ThreadPool> instance;
   void work(std::stop_token stop_token);
+  static size_t subtask_limit;
   std::queue<std::function<void()>> subtasks;
   std::queue<std::function<void()>> tasks;
   std::vector<std::jthread> threads;
@@ -55,7 +57,10 @@ class QueryManager {
   void executeQuit(Query::Ptr &&query);
   void executeListen(Query::Ptr &&query);
   void executeReadWrite(Query::Ptr &&query);
+  void executeDrop(Query::Ptr &&query);
+  void executeDebug(Query::Ptr &&query);
   void processResult(std::future<QueryResult::Ptr> *future);
+  void processResult(QueryResult::Ptr &&result);
   std::unordered_map<std::string, std::binary_semaphore> table_write;
 
 public:

@@ -9,18 +9,14 @@
 #include <utility>
 #include <vector>
 
-#include "../../db/Database.h"
-
-QueryResult::Ptr SelectQuery::execute() {
+QueryResult::Ptr SelectQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() < 1) // There must have KEY
     return std::make_unique<ErrorMsgResult>(
         qname, this->targetTable.c_str(),
         "Invalid number of operands (? operands)."_f % operands.size());
-  Database &db = Database::getInstance();
   try {
     std::vector<std::string> output;
-    auto &table = db[this->targetTable];
     auto initResult = initCondition(table);
     if (initResult.second) {
       auto numFields = this->operands.size();
@@ -31,7 +27,7 @@ QueryResult::Ptr SelectQuery::execute() {
         queryIndex[i] = table.getFieldIndex(this->operands[i + 1]);
       }
       for (auto it = table.begin(); it != table.end(); ++it) {
-        if (this->evalCondition(*it)) {
+        if (this->evalCondition(*it, table)) {
           std::vector<Table::ValueType> selectedFields;
           for (size_t i = 0; i < numFields - 1; i++) {
             selectedFields.push_back((*it)[queryIndex[i]]);
