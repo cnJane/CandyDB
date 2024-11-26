@@ -10,8 +10,7 @@
 
 #include "../../db/Table.h"
 
-
-QueryResult::Ptr CopyTableQuery::execute_rw(Table &srcTable, Table& destTable) {
+QueryResult::Ptr CopyTableQuery::execute_rw(Table &srcTable, Table &destTable) {
   using std::literals::string_literals::operator""s;
   try {
     // will be replaced with parsedArgs.threads later. auto detect now

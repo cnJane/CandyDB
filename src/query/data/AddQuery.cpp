@@ -8,7 +8,7 @@
 #include "../../db/Table.h"
 #include "../QueryManager.h"
 
-QueryResult::Ptr AddQuery::execute(Table& table) {
+QueryResult::Ptr AddQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.empty())
     return std::make_unique<ErrorMsgResult>(qname, this->targetTable.c_str(),
@@ -32,12 +32,11 @@ QueryResult::Ptr AddQuery::execute(Table& table) {
       for (size_t i = 0; i < numFields; i++) {
         fieldId[i] = table.getFieldIndex(this->operands[i]);
       }
-      auto task = [&table, chunkSize, &fieldId, this, threadNum] (size_t i) {
+      auto task = [&table, chunkSize, &fieldId, this, threadNum](size_t i) {
         Table::Iterator it_begin =
-            table.begin() +
-            (static_cast<int>(chunkSize) * static_cast<int>(i));
-        Table::Iterator it_end = (i == threadNum - 1) ? table.end()
-                                                       : it_begin + (int)chunkSize;
+            table.begin() + (static_cast<int>(chunkSize) * static_cast<int>(i));
+        Table::Iterator it_end =
+            (i == threadNum - 1) ? table.end() : it_begin + (int)chunkSize;
         int count = 0;
         auto dest = fieldId.back();
         for (auto it = it_begin; it != it_end; ++it) {
@@ -54,8 +53,8 @@ QueryResult::Ptr AddQuery::execute(Table& table) {
         return count;
       };
       for (unsigned int i = 0; i < threadNum - 1; i++) {
-          // safe: all tasks will be completed before return
-          // &task will not cause dangling reference
+        // safe: all tasks will be completed before return
+        // &task will not cause dangling reference
         futures.push_back(
             threadPool.enqueue_subtask([&task, i] { return task(i); }));
       }

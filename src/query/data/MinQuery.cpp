@@ -11,7 +11,7 @@
 #include "../QueryManager.h"
 #include "../QueryResult.h"
 
-QueryResult::Ptr MinQuery::execute(Table& table) {
+QueryResult::Ptr MinQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   try {
     auto &threadPool = ThreadPool::getInstance();

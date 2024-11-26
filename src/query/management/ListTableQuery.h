@@ -13,7 +13,7 @@ class ListTableQuery : public Query {
   static constexpr const char *qname = "LIST";
 
 public:
-  QueryResult::Ptr execute(Table& table) override;
+  QueryResult::Ptr execute(Table &table) override;
 
   std::string toString() override;
 

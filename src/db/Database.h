@@ -7,9 +7,9 @@
 
 #include <memory>
 #include <mutex>
+#include <shared_mutex>
 #include <string>
 #include <unordered_map>
-#include <shared_mutex>
 
 #include "Table.h"
 
@@ -43,7 +43,7 @@ public:
 
   Table &registerTableName(const std::string &tableName);
 
-  Table::Ptr loadFromStreamAsPtr(std::istream &is, const std::string& source);
+  Table::Ptr loadFromStreamAsPtr(std::istream &is, const std::string &source);
 
   Table &registerTable(Table::Ptr &&table);
 

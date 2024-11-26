@@ -16,7 +16,7 @@ class SelectQuery : public ComplexQuery {
 public:
   using ComplexQuery::ComplexQuery;
 
-  QueryResult::Ptr execute(Table& table) override;
+  QueryResult::Ptr execute(Table &table) override;
 
   std::string toString() override;
 

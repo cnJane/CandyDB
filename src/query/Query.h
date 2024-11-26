@@ -22,7 +22,7 @@ enum class QueryType : std::uint8_t {
   NOP,
   QUIT,
   LISTEN,
-  COPYTBL, 
+  COPYTBL,
   DROP,
   DEBUG
 };
@@ -49,7 +49,7 @@ public:
 
   typedef std::unique_ptr<Query> Ptr;
 
-  virtual QueryResult::Ptr execute(Table& table) = 0;
+  virtual QueryResult::Ptr execute(Table &table) = 0;
 
   virtual std::string toString() = 0;
 
@@ -62,7 +62,7 @@ public:
 
 class NopQuery : public Query {
 public:
-  QueryResult::Ptr execute(Table& table) override {
+  QueryResult::Ptr execute(Table &table) override {
     return std::make_unique<NullQueryResult>();
   }
 
@@ -98,7 +98,7 @@ public:
    * @param object
    * @return
    */
-  bool evalCondition(const Table::Object &object, Table& table);
+  bool evalCondition(const Table::Object &object, Table &table);
   bool evalConditionNoDeleteCheck(const Table::Object &object);
 
   // /**

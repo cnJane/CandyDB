@@ -13,7 +13,7 @@
 #include "../QueryManager.h"
 #include "../QueryResult.h"
 
-QueryResult::Ptr InsertQuery::execute(Table& table) {
+QueryResult::Ptr InsertQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.empty())
     return std::make_unique<ErrorMsgResult>(qname, this->targetTable.c_str(),

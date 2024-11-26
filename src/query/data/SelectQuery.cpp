@@ -9,8 +9,7 @@
 #include <utility>
 #include <vector>
 
-
-QueryResult::Ptr SelectQuery::execute(Table& table) {
+QueryResult::Ptr SelectQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() < 1) // There must have KEY
     return std::make_unique<ErrorMsgResult>(

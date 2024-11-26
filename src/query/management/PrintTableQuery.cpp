@@ -8,8 +8,7 @@
 #include <memory>
 #include <string>
 
-
-QueryResult::Ptr PrintTableQuery::execute(Table& table) {
+QueryResult::Ptr PrintTableQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   try {
     std::cout << "================\n";

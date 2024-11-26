@@ -3,10 +3,9 @@
 #include <memory>
 #include <string>
 
-
 std::string ListenQuery::toString() { return "QUERY = Quit"; }
 
-QueryResult::Ptr ListenQuery::execute(Table& table) {
+QueryResult::Ptr ListenQuery::execute(Table &table) {
   throw std::logic_error("This function should not be called");
 }
 

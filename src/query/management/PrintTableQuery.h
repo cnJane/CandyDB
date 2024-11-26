@@ -15,7 +15,7 @@ class PrintTableQuery : public Query {
 public:
   using Query::Query;
 
-  QueryResult::Ptr execute(Table& table) override;
+  QueryResult::Ptr execute(Table &table) override;
 
   std::string toString() override;
 

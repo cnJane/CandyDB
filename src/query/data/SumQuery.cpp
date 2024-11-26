@@ -13,7 +13,7 @@ std::string SumQuery::toString() {
   return "QUERY = SUM " + this->targetTable + "\"";
 }
 
-QueryResult::Ptr SumQuery::execute(Table& table) {
+QueryResult::Ptr SumQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   try {
     auto &threadPool = ThreadPool::getInstance();

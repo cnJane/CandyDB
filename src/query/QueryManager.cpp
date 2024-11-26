@@ -14,7 +14,6 @@
 #include "management/CopyTableQuery.h"
 #include "management/ListenQuery.h"
 #include "management/LoadTableQuery.h"
-#include "management/ListenQuery.h"
 
 // auto detect if threadLimit is 0
 // inline ThreadPool::ThreadPool(size_t threadLimit) : stop(false) {
@@ -73,8 +72,8 @@ void ThreadPool::work(std::stop_token stop_token) {
 
 // add new work item to the pool
 template <class F, class... Args>
-auto ThreadPool::enqueue(F &&f, Args &&...args)
-    -> std::future<decltype(f(args...))> {
+auto ThreadPool::enqueue(F &&f,
+                         Args &&...args) -> std::future<decltype(f(args...))> {
   using return_type = decltype(f(args...));
 
   auto task = std::make_shared<std::packaged_task<return_type()>>(
@@ -103,7 +102,7 @@ inline ThreadPool::~ThreadPool() {
   threads.clear(); // nice feature of jthread
 }
 
-void QueryManager::processResult(QueryResult::Ptr&& result) {
+void QueryManager::processResult(QueryResult::Ptr &&result) {
   std::cout << ++counter << "\n";
   if (result->success()) {
     if (result->display()) {
@@ -209,17 +208,18 @@ void QueryManager::executeReadWrite(Query::Ptr &&query) {
     table.lock_read();
     auto &sem_w = table_write.emplace(newTableName, 1).first->second;
     sem_w.acquire();
-    auto& destTable = db.registerTableName(newTableName);
-    resultQueue.push(threadPool.enqueue([query = std::move(query), &sem_w, &table, &destTable] {
-      auto copy_query = dynamic_cast<CopyTableQuery *>(query.get());
-      if (copy_query) {
-        auto res = copy_query->execute_rw(table, destTable);
-        table.unlock_read();
-        sem_w.release();
-        return res;
-      }
-      throw std::runtime_error("Invalid query type for executeReadWrite");
-    }));
+    auto &destTable = db.registerTableName(newTableName);
+    resultQueue.push(threadPool.enqueue(
+        [query = std::move(query), &sem_w, &table, &destTable] {
+          auto copy_query = dynamic_cast<CopyTableQuery *>(query.get());
+          if (copy_query) {
+            auto res = copy_query->execute_rw(table, destTable);
+            table.unlock_read();
+            sem_w.release();
+            return res;
+          }
+          throw std::runtime_error("Invalid query type for executeReadWrite");
+        }));
     sem.release();
   }
 }
@@ -258,8 +258,8 @@ void QueryManager::executeDebug(Query::Ptr &&query) {
   }
   std::cout.flush();
   std::cerr.flush();
-  auto& db = Database::getInstance();
-  auto& table = db[query->getTargetTable()];
+  auto &db = Database::getInstance();
+  auto &table = db[query->getTargetTable()];
   auto p_res = query->execute(table);
   processResult(std::move(p_res));
 }

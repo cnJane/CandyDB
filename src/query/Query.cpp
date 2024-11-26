@@ -5,9 +5,9 @@
 #include "Query.h"
 
 #include <cassert>
+#include <iostream>
 #include <unordered_map>
 #include <utility>
-#include <iostream>
 
 #include "../db/Database.h"
 
@@ -61,7 +61,7 @@ std::pair<std::string, bool> ComplexQuery::initCondition(const Table &table) {
   return result;
 }
 
-bool ComplexQuery::evalCondition(const Table::Object &object, Table& table) {
+bool ComplexQuery::evalCondition(const Table::Object &object, Table &table) {
   // evalCondition is only called for objects in the table
   // So no need to check existence
   if (table.isDeleted(object.key())) {

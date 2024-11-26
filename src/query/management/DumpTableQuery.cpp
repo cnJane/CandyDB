@@ -8,8 +8,7 @@
 #include <memory>
 #include <string>
 
-
-QueryResult::Ptr DumpTableQuery::execute(Table& table) {
+QueryResult::Ptr DumpTableQuery::execute(Table &table) {
   try {
     std::ofstream outfile(this->fileName);
     if (!outfile.is_open()) {

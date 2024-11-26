@@ -6,7 +6,7 @@
 
 #include "../QueryManager.h"
 
-QueryResult::Ptr CountQuery::execute(Table& table) {
+QueryResult::Ptr CountQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() != 0)
     return std::make_unique<ErrorMsgResult>(

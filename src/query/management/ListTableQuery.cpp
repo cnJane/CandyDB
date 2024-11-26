@@ -8,7 +8,7 @@
 
 #include "../../db/Database.h"
 
-QueryResult::Ptr ListTableQuery::execute(Table& table) {
+QueryResult::Ptr ListTableQuery::execute(Table &table) {
   Database &db = Database::getInstance();
   db.printAllTable();
   return std::make_unique<SuccessMsgResult>(qname);

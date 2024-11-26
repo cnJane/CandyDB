@@ -9,7 +9,7 @@
 
 #include "../QueryManager.h"
 
-QueryResult::Ptr UpdateQuery::execute(Table& table) {
+QueryResult::Ptr UpdateQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() != 2)
     return std::make_unique<ErrorMsgResult>(

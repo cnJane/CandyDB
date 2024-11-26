@@ -10,7 +10,7 @@
 
 #include "../../db/Database.h"
 
-QueryResult::Ptr LoadTableQuery::execute(Table& table) {
+QueryResult::Ptr LoadTableQuery::execute(Table &table) {
   try {
     std::ifstream infile(this->fileName);
     if (!infile.is_open()) {

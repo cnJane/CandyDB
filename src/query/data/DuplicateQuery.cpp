@@ -6,10 +6,9 @@
 #include <utility>
 #include <vector>
 
-
 #include "../QueryManager.h"
 
-QueryResult::Ptr DuplicateQuery::execute(Table& table) {
+QueryResult::Ptr DuplicateQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   if (this->operands.size() != 0)
     return std::make_unique<ErrorMsgResult>(
@@ -63,13 +62,14 @@ QueryResult::Ptr DuplicateQuery::execute(Table& table) {
       std::vector<std::future<void>> futures;
       auto thread_num = threadPool.get_subtask_limit();
       auto chunk_size = static_cast<unsigned int>(table.size()) / thread_num;
-      auto task = [&table, this, thread_num, chunk_size, &duplicate_flags](size_t i) {
+      auto task = [&table, this, thread_num, chunk_size,
+                   &duplicate_flags](size_t i) {
         auto begin = table.begin() + static_cast<int>(i * chunk_size);
         auto end = (i == thread_num - 1) ? table.end()
                                          : begin + static_cast<int>(chunk_size);
         auto tb_begin = table.begin();
         for (auto it = begin; it != end; ++it) {
-          if (this->evalCondition(*it, table)) { 
+          if (this->evalCondition(*it, table)) {
             auto new_key = it->key() + "_copy";
             if (this->evalCondition(*it, table) &&
                 table[it->key() + "_copy"] == nullptr) { // avoid overwriting
@@ -80,7 +80,8 @@ QueryResult::Ptr DuplicateQuery::execute(Table& table) {
       };
 
       for (unsigned int i = 0; i < thread_num - 1; i++) {
-        futures.push_back(threadPool.enqueue_subtask([&task, i] { return task(i); }));
+        futures.push_back(
+            threadPool.enqueue_subtask([&task, i] { return task(i); }));
       }
       task(thread_num - 1);
       for (auto &f : futures) {

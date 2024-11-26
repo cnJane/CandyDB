@@ -15,7 +15,7 @@ std::string MaxQuery::toString() {
   return "QUERY = MAX " + this->targetTable + "\"";
 }
 
-QueryResult::Ptr MaxQuery::execute(Table& table) {
+QueryResult::Ptr MaxQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   try {
     auto &threadPool = ThreadPool::getInstance();

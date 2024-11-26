@@ -9,7 +9,7 @@
 
 #include "../../db/Database.h"
 
-QueryResult::Ptr DropTableQuery::execute(Table& table) {
+QueryResult::Ptr DropTableQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   try {
     auto &db = Database::getInstance();

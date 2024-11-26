@@ -24,22 +24,23 @@ void Database::testDuplicate(const std::string &tableName) {
   }
 }
 
-// Idea: register the name in the main thread, such that no mutex will be needed to protect
-Table& Database::registerTableName(const std::string &tableName) {
+// Idea: register the name in the main thread, such that no mutex will be needed
+// to protect
+Table &Database::registerTableName(const std::string &tableName) {
   // std::lock_guard<std::mutex> lock(tableMutex);
   this->testDuplicate(tableName);
-  auto result = this->tables.emplace(tableName, std::make_unique<Table>(tableName));
+  auto result =
+      this->tables.emplace(tableName, std::make_unique<Table>(tableName));
   return *(result.first->second);
 }
-
 
 Table &Database::registerTable(Table::Ptr &&table) {
   auto name = table->name();
   {
-  // std::unique_lock<std::shared_mutex> lock(tableMutex);
-  this->testDuplicate(name);
-  auto result = this->tables.emplace(name, std::move(table));
-  return *(result.first->second);
+    // std::unique_lock<std::shared_mutex> lock(tableMutex);
+    this->testDuplicate(name);
+    auto result = this->tables.emplace(name, std::move(table));
+    return *(result.first->second);
   }
 }
 
@@ -126,7 +127,8 @@ std::string Database::getFileTableName(const std::string &fileName) {
   }
 }
 
-Table::Ptr Database::loadFromStreamAsPtr(std::istream& is, const std::string& source) {
+Table::Ptr Database::loadFromStreamAsPtr(std::istream &is,
+                                         const std::string &source) {
   std::string const errString =
       !source.empty() ? R"(Invalid table (from "?") format: )"_f % source
                       : "Invalid table format: ";

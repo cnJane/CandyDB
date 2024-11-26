@@ -9,7 +9,7 @@
 
 #include "../../db/Database.h"
 
-QueryResult::Ptr TruncateTableQuery::execute(Table& table) {
+QueryResult::Ptr TruncateTableQuery::execute(Table &table) {
   using std::literals::string_literals::operator""s;
   try {
     table.clear();
