@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <string>
+#include <iostream>
 
 std::string ListenQuery::toString() { return "QUERY = Quit"; }
 
@@ -17,8 +18,10 @@ QueryResult::Ptr ListenQuery::execute_noarg() {
   } else {
     file_name = file_to_listen;
   }
-  if (success)
-    return std::make_unique<SuccessMsgResult>(std::string(msg) + file_name);
+  if (success){
+    std::string result = "ANSWER = ( listening from ? )"_f % file_name;
+    return std::make_unique<SuccessMsgResult>(result);
+  }
 
   return std::make_unique<ErrorMsgResult>(qname, "Failed to listen to file");
 }
