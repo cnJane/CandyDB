@@ -188,6 +188,7 @@ void QueryManager::executeListen(Query::Ptr &&query) {
     if (listen_query) {
       auto res = listen_query->execute_noarg();
       processResult(std::move(res));
+      return;
     }
     std::cerr << "Invalid query type for executeListen\n";
   } else {
