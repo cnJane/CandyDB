@@ -49,6 +49,7 @@ class QueryManager {
   std::istream *in; // for LISTEN
                     //   size_t curThreads = 0;
   std::ifstream base_fin; // store the base buffer of in
+  std::istringstream *buf;
   size_t result_size_limit;
   size_t counter = 0;
   std::mutex result_mutex;
@@ -68,9 +69,17 @@ class QueryManager {
 public:
   explicit QueryManager(size_t result_size_limit, std::istream *in,
                         QueryParser *parser)
-      : parser(parser), in(in), result_size_limit(result_size_limit) {}
+      : parser(parser), in(in), buf(new std::istringstream()), result_size_limit(result_size_limit) {}
 
   void execute(const std::string &queryStr);
+  
+  std::streambuf* get_buf() const {
+    return buf->rdbuf();
+  }
+  
+  ~QueryManager() {
+    delete buf;
+  }
 };
 
 template <class F, class... Args>
