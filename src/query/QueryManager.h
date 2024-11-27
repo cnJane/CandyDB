@@ -8,6 +8,7 @@
 #include <semaphore>
 #include <string>
 #include <thread>
+#include <fstream>
 #include <unordered_map>
 
 #include "./QueryParser.h"
@@ -47,6 +48,7 @@ class QueryManager {
   QueryParser *parser;
   std::istream *in; // for LISTEN
                     //   size_t curThreads = 0;
+  std::ifstream base_fin; // store the base buffer of in
   size_t result_size_limit;
   size_t counter = 0;
   std::mutex result_mutex;

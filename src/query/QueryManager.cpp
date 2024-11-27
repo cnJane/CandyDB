@@ -176,13 +176,13 @@ void QueryManager::executeListen(Query::Ptr &&query) {
   auto listenQuery = dynamic_cast<ListenQuery *>(query.get());
   if (listenQuery) {
     auto fileToListen = listenQuery->get_file_to_listen();
-    std::ifstream new_fin;
-    new_fin.open(fileToListen);
-    if (!new_fin.is_open()) {
+    base_fin.open(fileToListen);
+    if (!base_fin.is_open()) {
       listenQuery->fail();
       std::cerr << "Error: could not open " << fileToListen << std::endl;
     } else {
-      in->rdbuf(new_fin.rdbuf());
+      in->clear();
+      in->rdbuf(base_fin.rdbuf());
     }
     auto listen_query = dynamic_cast<ListenQuery *>(query.get());
     if (listen_query) {
