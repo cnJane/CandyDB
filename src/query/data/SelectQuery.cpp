@@ -2,7 +2,7 @@
 // Created by jiayin on 18-10-25.
 //
 #include "SelectQuery.h"
-#include "parasort.h"
+#include "updated_parasort.h"
 
 #include <map>
 #include <memory>
