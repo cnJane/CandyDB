@@ -2,6 +2,7 @@
 // Created by jiayin on 18-10-25.
 //
 #include "SelectQuery.h"
+#include "parasort.h"
 
 #include <map>
 #include <memory>
@@ -21,7 +22,7 @@ QueryResult::Ptr SelectQuery::execute(Table &table) {
     if (initResult.second) {
       auto numFields = this->operands.size();
       std::vector<Table::FieldIndex> queryIndex(numFields - 1);
-      std::map<Table::KeyType, std::vector<Table::ValueType>> result;
+      std::vector<std::pair<Table::KeyType, std::vector<Table::ValueType>>> result;
       for (size_t i = 0; i < numFields - 1; i++) {
         // Key must be included, but no need to be in index
         queryIndex[i] = table.getFieldIndex(this->operands[i + 1]);
@@ -32,9 +33,11 @@ QueryResult::Ptr SelectQuery::execute(Table &table) {
           for (size_t i = 0; i < numFields - 1; i++) {
             selectedFields.push_back((*it)[queryIndex[i]]);
           }
-          result[it->key()] = std::move(selectedFields);
+          result.emplace({it->key(), std::move(selectedFields)});
         }
       }
+
+      parasort(table.size(), result);
 
       if (!result.empty()) {
         for (const auto &entry : result) {

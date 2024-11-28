@@ -147,7 +147,6 @@ void QueryManager::executeWrite(Query::Ptr &&query) {
   sem.acquire();
   auto &db = Database::getInstance();
   auto &table = db[tableName];
-  // DANGEROUS! the mutex is locked and unlocked in different threads!
   resultQueue.push(threadPool.enqueue([query = std::move(query), &sem, &table] {
     table.lock_write(); // wait for read to finish
     auto res = query->execute(table);
