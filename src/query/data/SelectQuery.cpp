@@ -37,7 +37,7 @@ QueryResult::Ptr SelectQuery::execute(Table &table) {
         }
       }
 
-      parasort(table.size(), &result, 4, 10);
+      parasort(result.size(), &result, 4, 10);
 
       if (!result.empty()) {
         for (const auto &entry : result) {
