@@ -98,7 +98,7 @@ template <typename T> void parasort(size_t sz, T* list, unsigned np = 2, unsigne
     std::vector<std::thread> threads(np);
 // Step 1: Pick np*sf random elements from the input array.
 // We use these elements to split the array into even partitions.
-    for (unsigned i = 0; i < nSample; i++) sample[i] = list[rand()%sz];
+    for (unsigned i = 0; i < nSample; i++) sample[i] = list[(size_t)rand()%sz];
     _sort(nSample, &sample[0]);
     for (unsigned i = 0; i < np-1; i++) range[i] = sample[(i+1)*sf];
 // Step 2: Count how many elements go into each bucket.
