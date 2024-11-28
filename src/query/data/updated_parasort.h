@@ -61,7 +61,7 @@ void parasort(size_t size, T* list, unsigned np, unsigned sf) {
     // Sampling
     std::vector<T> samples(np * sf);
     for (unsigned i = 0; i < np * sf; i++) {
-        samples[i] = list[rand() % size];
+        samples[i] = list[(size_t)rand() % size];
     }
     _sort(samples.size(), samples.data());
 
