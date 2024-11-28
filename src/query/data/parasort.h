@@ -103,7 +103,7 @@ template <typename T> void parasort(size_t sz, T* list, unsigned np = 2, unsigne
     for (unsigned i = 0; i < np-1; i++) range[i] = sample[(i+1)*sf];
 // Step 2: Count how many elements go into each bucket.
 // This is done in parallel
-    unsigned part = sz / np;
+    unsigned part = (unsigned int) sz / (unsigned int) np;
     for (unsigned i = 0; i < np; i++) {
         size_t start = i * part;
         size_t length = ( i+1 == np ) ? sz - i * part : part;

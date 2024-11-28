@@ -33,11 +33,11 @@ QueryResult::Ptr SelectQuery::execute(Table &table) {
           for (size_t i = 0; i < numFields - 1; i++) {
             selectedFields.push_back((*it)[queryIndex[i]]);
           }
-          result.emplace({it->key(), std::move(selectedFields)});
+          result.push_back({it->key(), std::move(selectedFields)});
         }
       }
 
-      parasort(table.size(), result);
+      parasort(table.size(), result, 4, 10);
 
       if (!result.empty()) {
         for (const auto &entry : result) {
