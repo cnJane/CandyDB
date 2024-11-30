@@ -40,7 +40,7 @@ template <typename T> static void _count (size_t sz, const T* list,
     std::fill(bucket, bucket + np, 0);
     for (size_t i = 0; i < sz; i++) {
         unsigned n = 0;
-        for (; n < np - 1 && !((list[i]).first < (range[n + 1]).first); n++);
+        for (; n < np - 1 && !((list[i])->first < (range[n + 1])->first); n++);
         bucket[n]++;
     }
 }
@@ -87,7 +87,7 @@ void parasort(size_t size, T* list, unsigned np, unsigned sf) {
     std::vector<T> buffer(size);
     for (size_t i = 0; i < size; i++) {
         unsigned n = 0;
-        for (; n < np - 1 && !((list[i]).first < (range[n + 1]).first); n++);
+        for (; n < np - 1 && !(list[i]->first < range[n + 1]->first); n++);
         buffer[offset[n]++] = list[i];
     }
 
