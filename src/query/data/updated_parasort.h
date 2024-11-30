@@ -40,7 +40,7 @@ template <typename T> static void _count (size_t sz, const T* list,
     std::fill(bucket, bucket + np, 0);
     for (size_t i = 0; i < sz; i++) {
         unsigned n = 0;
-        for (; n < np - 1 && !(list[i] < range[n + 1]); n++);
+        for (; n < np - 1 && !((list[i]).first < (range[n + 1]).first); n++);
         bucket[n]++;
     }
 }
@@ -63,7 +63,7 @@ void parasort(size_t size, T* list, unsigned np, unsigned sf) {
     for (unsigned i = 0; i < np * sf; i++) {
         samples[i] = list[(size_t)rand() % size];
     }
-    _sort(samples.size(), samples.data());
+    _sort(samples.size(), samples);
 
     // Choosing ranges
     std::vector<T> range(np);
@@ -74,7 +74,7 @@ void parasort(size_t size, T* list, unsigned np, unsigned sf) {
 
     // Counting elements in each bucket
     std::vector<size_t> bucket(np);
-    _count(size, list, np, range.data(), bucket.data());
+    _count(size, list, np, &range, &bucket);
 
     // Prepare bucket ranges
     std::vector<size_t> offset(np);
@@ -87,7 +87,7 @@ void parasort(size_t size, T* list, unsigned np, unsigned sf) {
     std::vector<T> buffer(size);
     for (size_t i = 0; i < size; i++) {
         unsigned n = 0;
-        for (; n < np - 1 && !(list[i] < range[n + 1]); n++);
+        for (; n < np - 1 && !((list[i]).first < (range[n + 1]).first); n++);
         buffer[offset[n]++] = list[i];
     }
 
