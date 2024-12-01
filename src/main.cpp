@@ -109,20 +109,29 @@ int main(int argc, char *argv[]) {
   // manual over-subscription, since there are some blocking operations
   ThreadPool::init(static_cast<size_t>(parsedArgs.threads));
   QueryManager qm(static_cast<size_t>(parsedArgs.threads) - 1, &is, &p);
-  while (is) {
-    try {
-      // A very standard REPL
-      // REPL: Read-Evaluate-Print-Loop
-      std::string const queryStr = extractQueryString(is);
-      qm.execute(queryStr);
-    } catch (const std::ios_base::failure &e) {
-      // End of input
-      break;
-    } catch (const std::exception &e) {
-      std::cout.flush();
-      std::cerr << e.what() << std::endl;
+  do {
+    while (is) {
+      try {
+        // A very standard REPL
+        // REPL: Read-Evaluate-Print-Loop
+        std::string const queryStr = extractQueryString(is);
+        qm.execute(queryStr);
+      } catch (const std::ios_base::failure &e) {
+        // End of input
+        break;
+      } catch (const std::exception &e) {
+        std::cout.flush();
+        std::cerr << e.what() << std::endl;
+      }
     }
-  }
-
+    std::streambuf* buffer = qm.get_buf();
+    if (buffer) {
+      is.clear();
+      is.rdbuf(buffer);
+    }
+    else {
+      break;
+    }
+  } while (is);
   return 0;
 }

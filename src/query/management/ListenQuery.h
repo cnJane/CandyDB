@@ -8,7 +8,6 @@
 
 class ListenQuery : public Query {
   static constexpr const char *qname = "QUIT";
-  static constexpr const char *msg = "listening from ";
   std::string file_to_listen;
   bool success;
 
