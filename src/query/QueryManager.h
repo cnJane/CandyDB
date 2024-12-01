@@ -3,12 +3,12 @@
 
 #include "Query.h"
 
+#include <fstream>
 #include <future>
 #include <queue>
 #include <semaphore>
 #include <string>
 #include <thread>
-#include <fstream>
 #include <unordered_map>
 
 #include "./QueryParser.h"
@@ -46,8 +46,8 @@ private:
 
 class QueryManager {
   QueryParser *parser;
-  std::istream *in; // for LISTEN
-                    //   size_t curThreads = 0;
+  std::istream *in;       // for LISTEN
+                          //   size_t curThreads = 0;
   std::ifstream base_fin; // store the base buffer of in
   std::istringstream *buf;
   size_t result_size_limit;
@@ -69,17 +69,14 @@ class QueryManager {
 public:
   explicit QueryManager(size_t result_size_limit, std::istream *in,
                         QueryParser *parser)
-      : parser(parser), in(in), buf(new std::istringstream()), result_size_limit(result_size_limit) {}
+      : parser(parser), in(in), buf(new std::istringstream()),
+        result_size_limit(result_size_limit) {}
 
   void execute(const std::string &queryStr);
-  
-  std::streambuf* get_buf() const {
-    return buf->rdbuf();
-  }
-  
-  ~QueryManager() {
-    delete buf;
-  }
+
+  std::streambuf *get_buf() const { return buf->rdbuf(); }
+
+  ~QueryManager() { delete buf; }
 };
 
 template <class F, class... Args>

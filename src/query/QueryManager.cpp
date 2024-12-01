@@ -183,7 +183,7 @@ void QueryManager::executeListen(Query::Ptr &&query) {
       std::cerr << "Error: could not open " << fileToListen << std::endl;
     } else {
       std::ostringstream oss;
-      oss << in->rdbuf(); 
+      oss << in->rdbuf();
       buf->str(oss.str());
       buf->clear();
       in->rdbuf(base_fin.rdbuf());

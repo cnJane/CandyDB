@@ -1,8 +1,8 @@
 #include "ListenQuery.h"
 
+#include <iostream>
 #include <memory>
 #include <string>
-#include <iostream>
 
 std::string ListenQuery::toString() { return "QUERY = Quit"; }
 
@@ -18,7 +18,7 @@ QueryResult::Ptr ListenQuery::execute_noarg() {
   } else {
     file_name = file_to_listen;
   }
-  if (success){
+  if (success) {
     std::string result = "ANSWER = ( listening from ? )"_f % file_name;
     return std::make_unique<SuccessMsgResult>(result);
   }
