@@ -182,12 +182,14 @@ void QueryManager::executeListen(Query::Ptr &&query) {
       listenQuery->fail();
       std::cerr << "Error: could not open " << fileToListen << std::endl;
     } else {
+#ifdef LISTEN
       std::ostringstream oss;
       oss << in->rdbuf(); 
       buf->str(oss.str());
       buf->clear();
       in->rdbuf(base_fin.rdbuf());
       in->clear();
+#endif
     }
     auto listen_query = dynamic_cast<ListenQuery *>(query.get());
     if (listen_query) {

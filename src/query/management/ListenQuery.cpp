@@ -11,15 +11,8 @@ QueryResult::Ptr ListenQuery::execute(Table &table) {
 }
 
 QueryResult::Ptr ListenQuery::execute_noarg() {
-  std::string file_name;
-  size_t pos = file_to_listen.find_last_of("/");
-  if (pos != std::string::npos) {
-    file_name = file_to_listen.substr(pos + 1);
-  } else {
-    file_name = file_to_listen;
-  }
   if (success){
-    std::string result = "ANSWER = ( listening from ? )"_f % file_name;
+    std::string result = "ANSWER = ( listening from ? )"_f % file_to_listen;
     return std::make_unique<SuccessMsgResult>(result);
   }
 

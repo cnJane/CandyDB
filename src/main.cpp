@@ -108,8 +108,14 @@ int main(int argc, char *argv[]) {
 
   // manual over-subscription, since there are some blocking operations
   ThreadPool::init(static_cast<size_t>(parsedArgs.threads));
+#ifdef LISTEN
   QueryManager qm(static_cast<size_t>(parsedArgs.threads) - 1, &is, &p);
+#else
+  QueryManager qm(static_cast<size_t>(parsedArgs.threads) - 1, &p);
+#endif
+#ifdef LISTEN
   do {
+#endif
     while (is) {
       try {
         // A very standard REPL
@@ -124,6 +130,7 @@ int main(int argc, char *argv[]) {
         std::cerr << e.what() << std::endl;
       }
     }
+#ifdef LISTEN
     std::streambuf* buffer = qm.get_buf();
     if (buffer) {
       is.clear();
@@ -133,5 +140,6 @@ int main(int argc, char *argv[]) {
       break;
     }
   } while (is);
+#endif
   return 0;
 }

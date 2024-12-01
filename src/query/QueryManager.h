@@ -46,10 +46,14 @@ private:
 
 class QueryManager {
   QueryParser *parser;
+#ifdef LISTEN
   std::istream *in; // for LISTEN
+#endif
                     //   size_t curThreads = 0;
   std::ifstream base_fin; // store the base buffer of in
+#ifdef LISTEN
   std::istringstream *buf;
+#endif
   size_t result_size_limit;
   size_t counter = 0;
   std::mutex result_mutex;
@@ -67,12 +71,16 @@ class QueryManager {
   std::unordered_map<std::string, std::binary_semaphore> table_write;
 
 public:
+#ifdef LISTEN
   explicit QueryManager(size_t result_size_limit, std::istream *in,
                         QueryParser *parser)
       : parser(parser), in(in), buf(new std::istringstream()), result_size_limit(result_size_limit) {}
-
+#else
+  explicit QueryManager(size_t result_size_limit, QueryParser *parser)
+      : parser(parser), result_size_limit(result_size_limit) {}
+#endif
   void execute(const std::string &queryStr);
-  
+#ifdef LISTEN  
   std::streambuf* get_buf() const {
     return buf->rdbuf();
   }
@@ -80,6 +88,7 @@ public:
   ~QueryManager() {
     delete buf;
   }
+#endif
 };
 
 template <class F, class... Args>
