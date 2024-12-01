@@ -20,7 +20,7 @@ QueryResult::Ptr SwapQuery::execute(Table &table) {
     auto result = initCondition(table);
     int counts = 0;
     if (result.second) {
-      size_t threadNum = threadPool.get_subtask_limit();
+      const size_t threadNum = threadPool.get_subtask_limit();
       auto chunkSize = table.size() / threadNum;
 
       std::vector<std::future<int>> futures;
@@ -31,7 +31,7 @@ QueryResult::Ptr SwapQuery::execute(Table &table) {
                    threadNum](size_t i) {
         Table::Iterator it_begin =
             table.begin() + (static_cast<int>(chunkSize) * static_cast<int>(i));
-        Table::Iterator it_end =
+        const Table::Iterator it_end =
             (i == threadNum - 1) ? table.end() : it_begin + (int)chunkSize;
         int count = 0;
         for (auto it = it_begin; it != it_end; ++it) {

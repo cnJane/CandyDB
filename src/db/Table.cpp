@@ -12,12 +12,12 @@
 #include "Database.h"
 
 void Table::lock_read() {
-  std::lock_guard<std::mutex> lock(access_mutex);
+  const std::lock_guard<std::mutex> lock(access_mutex);
   ++read_count;
 }
 
 void Table::unlock_read() {
-  std::lock_guard<std::mutex> lock(access_mutex);
+  const std::lock_guard<std::mutex> lock(access_mutex);
   if (--read_count == 0) {
     read_cv.notify_one();
   }
@@ -61,7 +61,7 @@ void Table::insertByIndex(const KeyType &key, std::vector<ValueType> &&data) {
 
 Table::Object::Ptr Table::operator[](const Table::KeyType &key) {
   auto it = keyMap.find(key);
-  if (it == keyMap.end() || (it != keyMap.end() && deleted[it->second])) {
+  if (it == keyMap.end() || deleted[it->second]) {
     // not found
     return nullptr;
   } else {
@@ -74,7 +74,7 @@ Table::Object::Ptr Table::operator[](const Table::KeyType &key) {
 
 Table::ConstObject::Ptr Table::operator[](const Table::KeyType &key) const {
   auto it = keyMap.find(key);
-  if (it == keyMap.end() || (it != keyMap.end() && deleted[it->second])) {
+  if (it == keyMap.end() || deleted[it->second]) {
     // not found
     return nullptr;
   } else {
@@ -128,7 +128,7 @@ void Table::RebuildVectors() {
   std::unordered_map<KeyType, SizeType> new_keyMap;
   new_keyMap.reserve(data.size() - delete_count);
   size_t new_size = 0;
-  size_t data_size = data.size();
+  const size_t data_size = data.size();
   ThreadPool &threadPool = ThreadPool::getInstance();
   auto fut = threadPool.enqueue_subtask([this, data_size, &new_data] {
     for (size_t i = 0; i < data_size; i++) {

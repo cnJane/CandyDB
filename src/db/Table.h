@@ -298,19 +298,19 @@ public:
       : fields(origin.fields), fieldMap(origin.fieldMap), keyMap(origin.keyMap),
         deleted(origin.deleted), delete_count(origin.delete_count),
         tableName(std::move(name)) {
-    size_t totalRows = origin.data.size();
-    size_t rowsPerThread = totalRows / (size_t)numThreads;
+    const size_t totalRows = origin.data.size();
+    const size_t rowsPerThread = totalRows / (size_t)numThreads;
 
     data.resize(totalRows);
     std::vector<std::future<void>> futures;
 
     for (size_t i = 0; i < (size_t)numThreads; ++i) {
-      size_t start = i * rowsPerThread;
-      size_t end =
+      const size_t start = i * rowsPerThread;
+      const size_t t_end =
           (i == (size_t)numThreads - 1) ? totalRows : (i + 1) * rowsPerThread;
-      futures.push_back(std::async([this, &origin, start, end]() {
+      futures.push_back(std::async([this, &origin, start, t_end]() {
         std::memcpy(&data[start], &origin.data[start],
-                    (end - start) * sizeof(Datum));
+                    (t_end - start) * sizeof(Datum));
       }));
     }
 
@@ -429,12 +429,12 @@ public:
   SizeType DuplicateRows(const std::vector<uint8_t> &duplicate_flags);
 
   // TODO: remove asserts
-  inline bool isDeleted(Iterator it) const {
+  bool isDeleted(Iterator it) const {
     assert(keyMap.find(it->key()) != keyMap.end());
     return deleted[keyMap.find(it->key())->second];
   }
 
-  inline bool isDeleted(KeyType key) const {
+  bool isDeleted(const KeyType &key) const {
     assert(keyMap.find(key) != keyMap.end());
     return deleted[keyMap.find(key)->second];
   }

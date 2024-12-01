@@ -20,7 +20,7 @@ QueryResult::Ptr InsertQuery::execute(Table &table) {
                                             "No operand (? operands)."_f %
                                                 operands.size());
   try {
-    auto &key = this->operands.front();
+    const auto &key = this->operands.front();
     std::vector<Table::ValueType> data;
     data.reserve(this->operands.size() - 1);
     for (auto it = ++this->operands.begin(); it != this->operands.end(); ++it) {

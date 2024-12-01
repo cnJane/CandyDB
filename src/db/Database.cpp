@@ -73,14 +73,14 @@ void Database::dropTable(const std::string &tableName) {
   this->tables.erase(it);
 }
 
-void Database::truncateTable(const std::string &tableName) {
-  auto it = this->tables.find(tableName);
-  if (it == this->tables.end()) {
-    throw TableNameNotFound("Error when trying to truncate table \"" +
-                            tableName + "\". Table not found.");
-  }
-  it->second->clear();
-}
+// void Database::truncateTable(const std::string &tableName) {
+//   auto it = this->tables.find(tableName);
+//   if (it == this->tables.end()) {
+//     throw TableNameNotFound("Error when trying to truncate table \"" +
+//                             tableName + "\". Table not found.");
+//   }
+//   it->second->clear();
+// }
 
 void Database::printAllTable() {
   const int width = 15;
@@ -198,109 +198,111 @@ Table::Ptr Database::loadFromStreamAsPtr(std::istream &is,
   return table;
 }
 
-Table &Database::loadTableFromStream(std::istream &is,
-                                     const std::string &source) {
-  auto &db = Database::getInstance();
-  std::string const errString =
-      !source.empty() ? R"(Invalid table (from "?") format: )"_f % source
-                      : "Invalid table format: ";
+// Table &Database::loadTableFromStream(std::istream &is,
+//                                      const std::string &source) {
+//   auto &db = Database::getInstance();
+//   std::string const errString =
+//       !source.empty() ? R"(Invalid table (from "?") format: )"_f % source
+//                       : "Invalid table format: ";
 
-  std::string tableName;
-  Table::SizeType fieldCount = 0;
-  std::deque<Table::KeyType> fields;
+//   std::string tableName;
+//   Table::SizeType fieldCount = 0;
+//   std::deque<Table::KeyType> fields;
 
-  std::string line;
-  std::stringstream sstream;
-  if (!std::getline(is, line))
-    throw LoadFromStreamException(errString +
-                                  "Failed to read table metadata line.");
+//   std::string line;
+//   std::stringstream sstream;
+//   if (!std::getline(is, line))
+//     throw LoadFromStreamException(errString +
+//                                   "Failed to read table metadata line.");
 
-  sstream.str(line);
-  sstream >> tableName >> fieldCount;
-  if (!sstream) {
-    throw LoadFromStreamException(errString +
-                                  "Failed to parse table metadata.");
-  }
+//   sstream.str(line);
+//   sstream >> tableName >> fieldCount;
+//   if (!sstream) {
+//     throw LoadFromStreamException(errString +
+//                                   "Failed to parse table metadata.");
+//   }
 
-  // throw error if tableName duplicates
-  {
-    // std::shared_lock<std::shared_mutex> lock(tableMutex);
-    db.testDuplicate(tableName);
-  }
-  if (!(std::getline(is, line))) {
-    throw LoadFromStreamException(errString + "Failed to load field names.");
-  }
+//   // throw error if tableName duplicates
+//   {
+//     // std::shared_lock<std::shared_mutex> lock(tableMutex);
+//     db.testDuplicate(tableName);
+//   }
+//   if (!(std::getline(is, line))) {
+//     throw LoadFromStreamException(errString + "Failed to load field names.");
+//   }
 
-  sstream.clear();
-  sstream.str(line);
-  for (Table::SizeType i = 0; i < fieldCount; ++i) {
-    std::string field;
-    if (!(sstream >> field)) {
-      throw LoadFromStreamException(errString + "Failed to load field names.");
-    } else {
-      fields.emplace_back(std::move(field));
-    }
-  }
+//   sstream.clear();
+//   sstream.str(line);
+//   for (Table::SizeType i = 0; i < fieldCount; ++i) {
+//     std::string field;
+//     if (!(sstream >> field)) {
+//       throw LoadFromStreamException(errString + "Failed to load field
+//       names.");
+//     } else {
+//       fields.emplace_back(std::move(field));
+//     }
+//   }
 
-  if (fields.front() != "KEY") {
-    throw LoadFromStreamException(errString + "Missing or invalid KEY field.");
-  }
+//   if (fields.front() != "KEY") {
+//     throw LoadFromStreamException(errString + "Missing or invalid KEY
+//     field.");
+//   }
 
-  fields.erase(fields.begin()); // Remove leading key
-  auto table = std::make_unique<Table>(tableName, fields);
+//   fields.erase(fields.begin()); // Remove leading key
+//   auto table = std::make_unique<Table>(tableName, fields);
 
-  Table::SizeType lineCount = 2;
-  while (std::getline(is, line)) {
-    if (line.empty())
-      break; // Read to an empty line
-    lineCount++;
-    sstream.clear();
-    sstream.str(line);
-    std::string key;
-    if (!(sstream >> key))
-      throw LoadFromStreamException(errString +
-                                    "Missing or invalid KEY field.");
-    std::vector<Table::ValueType> tuple;
-    tuple.reserve(fieldCount - 1);
-    for (Table::SizeType i = 1; i < fieldCount; ++i) {
-      Table::ValueType value = 0;
-      if (!(sstream >> value))
-        throw LoadFromStreamException(errString + "Invalid row on LINE " +
-                                      std::to_string(lineCount));
-      tuple.emplace_back(value);
-    }
-    table->insertByIndex(key, std::move(tuple));
-  }
+//   Table::SizeType lineCount = 2;
+//   while (std::getline(is, line)) {
+//     if (line.empty())
+//       break; // Read to an empty line
+//     lineCount++;
+//     sstream.clear();
+//     sstream.str(line);
+//     std::string key;
+//     if (!(sstream >> key))
+//       throw LoadFromStreamException(errString +
+//                                     "Missing or invalid KEY field.");
+//     std::vector<Table::ValueType> tuple;
+//     tuple.reserve(fieldCount - 1);
+//     for (Table::SizeType i = 1; i < fieldCount; ++i) {
+//       Table::ValueType value = 0;
+//       if (!(sstream >> value))
+//         throw LoadFromStreamException(errString + "Invalid row on LINE " +
+//                                       std::to_string(lineCount));
+//       tuple.emplace_back(value);
+//     }
+//     table->insertByIndex(key, std::move(tuple));
+//   }
 
-  return db.registerTable(std::move(table));
-}
+//   return db.registerTable(std::move(table));
+// }
 
-Table &Database::copyTable(const std::string &tableNameOld,
-                           const std::string &tableNameNew) {
-  auto &db = Database::getInstance();
+// Table &Database::copyTable(const std::string &tableNameOld,
+//                            const std::string &tableNameNew) {
+//   auto &db = Database::getInstance();
 
-  // throw error if new tableName duplicates
-  // std::shared_lock<std::shared_mutex> lock(tableMutex);
-  db.testDuplicate(tableNameNew);
-  const Table &tableOld = db[tableNameOld];
-  // lock.unlock();
-  auto tableNew = std::make_unique<Table>(tableNameNew, tableOld);
-  return db.registerTable(std::move(tableNew));
-}
+//   // throw error if new tableName duplicates
+//   // std::shared_lock<std::shared_mutex> lock(tableMutex);
+//   db.testDuplicate(tableNameNew);
+//   const Table &tableOld = db[tableNameOld];
+//   // lock.unlock();
+//   auto tableNew = std::make_unique<Table>(tableNameNew, tableOld);
+//   return db.registerTable(std::move(tableNew));
+// }
 
-Table &Database::copyTableMulti(const std::string &tableNameOld,
-                                const std::string &tableNameNew,
-                                const unsigned int numThreads) {
-  auto &db = Database::getInstance();
+// Table &Database::copyTableMulti(const std::string &tableNameOld,
+//                                 const std::string &tableNameNew,
+//                                 const unsigned int numThreads) {
+//   auto &db = Database::getInstance();
 
-  // throw error if new tableName duplicates
-  // std::shared_lock<std::shared_mutex> lock(tableMutex);
-  db.testDuplicate(tableNameNew);
-  const Table &tableOld = db[tableNameOld];
-  // lock.unlock();
-  auto tableNew = std::make_unique<Table>(tableNameNew, tableOld, numThreads);
-  return db.registerTable(std::move(tableNew));
-}
+//   // throw error if new tableName duplicates
+//   // std::shared_lock<std::shared_mutex> lock(tableMutex);
+//   db.testDuplicate(tableNameNew);
+//   const Table &tableOld = db[tableNameOld];
+//   // lock.unlock();
+//   auto tableNew = std::make_unique<Table>(tableNameNew, tableOld,
+//   numThreads); return db.registerTable(std::move(tableNew));
+// }
 
 void Database::exit() {
   // We are being lazy here ...

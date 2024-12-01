@@ -27,4 +27,4 @@ public:
   void fail() { success = false; }
 };
 
-#endif // PROJECT_QUITQUERY_H
+#endif // PROJECT_LISTENQUERY_H

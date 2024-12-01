@@ -61,7 +61,7 @@ QueryResult::Ptr DuplicateQuery::execute(Table &table) {
 
       std::vector<std::future<void>> futures;
       auto thread_num = threadPool.get_subtask_limit();
-      auto chunk_size = static_cast<unsigned int>(table.size()) / thread_num;
+      auto chunk_size = static_cast<size_t>(table.size()) / thread_num;
       auto task = [&table, this, thread_num, chunk_size,
                    &duplicate_flags](size_t i) {
         auto begin = table.begin() + static_cast<int>(i * chunk_size);
@@ -79,7 +79,7 @@ QueryResult::Ptr DuplicateQuery::execute(Table &table) {
         }
       };
 
-      for (unsigned int i = 0; i < thread_num - 1; i++) {
+      for (size_t i = 0; i < thread_num - 1; i++) {
         futures.push_back(
             threadPool.enqueue_subtask([&task, i] { return task(i); }));
       }
