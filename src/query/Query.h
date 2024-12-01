@@ -98,7 +98,7 @@ public:
    * @param object
    * @return
    */
-  bool evalCondition(const Table::Object &object, Table &table);
+  bool evalCondition(const Table::Object &object, const Table &table);
   bool evalConditionNoDeleteCheck(const Table::Object &object);
 
   // /**

@@ -4,11 +4,13 @@
 #include <fstream>
 #include <future>
 #include <iostream>
+#include <memory>
 #include <queue>
 #include <semaphore>
 #include <string>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "../db/Database.h"
 #include "management/CopyTableQuery.h"
@@ -37,7 +39,9 @@ void ThreadPool::init(size_t threadLimit) {
   auto &instance = getInstance();
   for (size_t i = 0; i < threadLimit; ++i) {
     instance.threads.emplace_back(
-        [&instance](std::stop_token stop_token) { instance.work(stop_token); });
+        [&instance](const std::stop_token &stop_token) {
+          instance.work(stop_token);
+        });
   }
   subtask_limit = std::max(threadLimit - 2ul, 1ul);
 }
@@ -49,7 +53,7 @@ ThreadPool &ThreadPool::getInstance() {
   return *instance;
 }
 
-void ThreadPool::work(std::stop_token stop_token) {
+void ThreadPool::work(const std::stop_token &stop_token) {
   while (!stop_token.stop_requested()) {
     std::function<void()> task;
     {
@@ -81,7 +85,7 @@ auto ThreadPool::enqueue(F &&f,
        f = std::move(f)]() { return std::apply(f, args); });
 
   {
-    std::lock_guard<std::mutex> lock(queue_mutex);
+    const std::lock_guard<std::mutex> lock(queue_mutex);
     if (stop) {
       throw std::runtime_error("ThreadPool stopped");
     }
@@ -95,7 +99,7 @@ auto ThreadPool::enqueue(F &&f,
 // the destructor joins all threads
 inline ThreadPool::~ThreadPool() {
   {
-    std::unique_lock<std::mutex> lock(queue_mutex);
+    const std::unique_lock<std::mutex> lock(queue_mutex);
     stop = true;
   }
   condition.notify_all();
@@ -183,7 +187,7 @@ void QueryManager::executeListen(Query::Ptr &&query) {
       std::cerr << "Error: could not open " << fileToListen << std::endl;
     } else {
       std::ostringstream oss;
-      oss << in->rdbuf(); 
+      oss << in->rdbuf();
       buf->str(oss.str());
       buf->clear();
       in->rdbuf(base_fin.rdbuf());

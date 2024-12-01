@@ -1,8 +1,8 @@
 #include "ListenQuery.h"
 
+#include <iostream>
 #include <memory>
 #include <string>
-#include <iostream>
 
 std::string ListenQuery::toString() { return "QUERY = Quit"; }
 
@@ -12,14 +12,14 @@ QueryResult::Ptr ListenQuery::execute(Table &table) {
 
 QueryResult::Ptr ListenQuery::execute_noarg() {
   std::string file_name;
-  size_t pos = file_to_listen.find_last_of("/");
+  const size_t pos = file_to_listen.find_last_of('/');
   if (pos != std::string::npos) {
     file_name = file_to_listen.substr(pos + 1);
   } else {
     file_name = file_to_listen;
   }
-  if (success){
-    std::string result = "ANSWER = ( listening from ? )"_f % file_name;
+  if (success) {
+    const std::string result = "ANSWER = ( listening from ? )"_f % file_name;
     return std::make_unique<SuccessMsgResult>(result);
   }
 

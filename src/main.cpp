@@ -124,12 +124,11 @@ int main(int argc, char *argv[]) {
         std::cerr << e.what() << std::endl;
       }
     }
-    std::streambuf* buffer = qm.get_buf();
+    std::streambuf *buffer = qm.get_buf();
     if (buffer) {
       is.clear();
       is.rdbuf(buffer);
-    }
-    else {
+    } else {
       break;
     }
   } while (is);

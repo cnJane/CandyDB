@@ -12,7 +12,7 @@ class ListenQuery : public Query {
   bool success;
 
 public:
-  ListenQuery(std::string file_to_listen)
+  explicit ListenQuery(std::string file_to_listen)
       : file_to_listen(std::move(file_to_listen)), success(true) {}
 
   QueryResult::Ptr execute(Table &table) override;
@@ -27,4 +27,4 @@ public:
   void fail() { success = false; }
 };
 
-#endif // PROJECT_QUITQUERY_H
+#endif // PROJECT_LISTENQUERY_H

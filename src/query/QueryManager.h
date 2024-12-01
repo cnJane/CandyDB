@@ -1,17 +1,19 @@
 #ifndef PROJECT_QUERYMANAGER_H
 #define PROJECT_QUERYMANAGER_H
 
-#include "Query.h"
-
+#include <fstream>
 #include <future>
+#include <memory>
 #include <queue>
 #include <semaphore>
 #include <string>
 #include <thread>
-#include <fstream>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include "./QueryParser.h"
+#include "Query.h"
 
 constexpr size_t SUBTASK_LIMIT = 4u;
 
@@ -20,7 +22,7 @@ public:
   // should be called before any other function if want to specify threadLimit
   static void init(size_t threadLimit);
   static ThreadPool &getInstance();
-  inline size_t get_subtask_limit() { return subtask_limit; }
+  size_t get_subtask_limit() { return subtask_limit; }
   ThreadPool() = default;
   template <class F, class... Args>
   auto enqueue(F &&f, Args &&...args) -> std::future<decltype(f(args...))>;
@@ -34,7 +36,7 @@ public:
 
 private:
   static std::unique_ptr<ThreadPool> instance;
-  void work(std::stop_token stop_token);
+  void work(const std::stop_token &stop_token);
   static size_t subtask_limit;
   std::queue<std::function<void()>> subtasks;
   std::queue<std::function<void()>> tasks;
@@ -46,8 +48,8 @@ private:
 
 class QueryManager {
   QueryParser *parser;
-  std::istream *in; // for LISTEN
-                    //   size_t curThreads = 0;
+  std::istream *in;       // for LISTEN
+                          //   size_t curThreads = 0;
   std::ifstream base_fin; // store the base buffer of in
   std::istringstream *buf;
   size_t result_size_limit;
@@ -69,17 +71,14 @@ class QueryManager {
 public:
   explicit QueryManager(size_t result_size_limit, std::istream *in,
                         QueryParser *parser)
-      : parser(parser), in(in), buf(new std::istringstream()), result_size_limit(result_size_limit) {}
+      : parser(parser), in(in), buf(new std::istringstream()),
+        result_size_limit(result_size_limit) {}
 
   void execute(const std::string &queryStr);
-  
-  std::streambuf* get_buf() const {
-    return buf->rdbuf();
-  }
-  
-  ~QueryManager() {
-    delete buf;
-  }
+
+  std::streambuf *get_buf() const { return buf->rdbuf(); }
+
+  ~QueryManager() { delete buf; }
 };
 
 template <class F, class... Args>
@@ -92,7 +91,7 @@ auto ThreadPool::enqueue_subtask(F &&f, Args &&...args)
        f = std::move(f)]() { return std::apply(f, args); });
 
   {
-    std::lock_guard<std::mutex> lock(queue_mutex);
+    const std::lock_guard<std::mutex> lock(queue_mutex);
     if (stop) {
       throw std::runtime_error("ThreadPool stopped");
     }
