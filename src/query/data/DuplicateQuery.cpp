@@ -23,7 +23,7 @@ QueryResult::Ptr DuplicateQuery::execute(Table &table) {
 #ifdef SHOW_TIME
       auto start = std::chrono::high_resolution_clock::now();
 #endif
-      std::vector<long> duplicate_indices;
+      std::vector<size_t> duplicate_indices;
       for (auto it = table.begin(); it != table.end(); ++it) {
         if (this->evalCondition(*it, table)) {
           // Duplicate
@@ -39,7 +39,7 @@ QueryResult::Ptr DuplicateQuery::execute(Table &table) {
       auto search_end = std::chrono::high_resolution_clock::now();
 #endif
 
-      for (long &duplicate_index : duplicate_indices) {
+      for (size_t &duplicate_index : duplicate_indices) {
         table.DuplicateRow(static_cast<size_t>(duplicate_index));
       }
 
@@ -61,7 +61,7 @@ QueryResult::Ptr DuplicateQuery::execute(Table &table) {
 
       std::vector<std::future<void>> futures;
       auto thread_num = threadPool.get_subtask_limit();
-      auto chunk_size = static_cast<size_t>(table.size()) / thread_num;
+      auto chunk_size = table.size() / thread_num;
       auto task = [&table, this, thread_num, chunk_size,
                    &duplicate_flags](size_t i) {
         auto begin = table.begin() + static_cast<int>(i * chunk_size);

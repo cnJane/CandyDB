@@ -34,15 +34,15 @@ Table &Database::registerTableName(const std::string &tableName) {
   return *(result.first->second);
 }
 
-Table &Database::registerTable(Table::Ptr &&table) {
-  auto name = table->name();
-  {
-    // std::unique_lock<std::shared_mutex> lock(tableMutex);
-    this->testDuplicate(name);
-    auto result = this->tables.emplace(name, std::move(table));
-    return *(result.first->second);
-  }
-}
+// Table &Database::registerTable(Table::Ptr &&table) {
+//   auto name = table->name();
+//   {
+//     // std::unique_lock<std::shared_mutex> lock(tableMutex);
+//     this->testDuplicate(name);
+//     auto result = this->tables.emplace(name, std::move(table));
+//     return *(result.first->second);
+//   }
+// }
 
 Table &Database::operator[](const std::string &tableName) {
   // std::lock_guard<std::mutex> lock(tableMutex);

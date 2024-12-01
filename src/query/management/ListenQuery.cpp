@@ -12,7 +12,7 @@ QueryResult::Ptr ListenQuery::execute(Table &table) {
 
 QueryResult::Ptr ListenQuery::execute_noarg() {
   std::string file_name;
-  size_t pos = file_to_listen.find_last_of('/');
+  const size_t pos = file_to_listen.find_last_of('/');
   if (pos != std::string::npos) {
     file_name = file_to_listen.substr(pos + 1);
   } else {

@@ -1,17 +1,19 @@
 #ifndef PROJECT_QUERYMANAGER_H
 #define PROJECT_QUERYMANAGER_H
 
-#include "Query.h"
-
 #include <fstream>
 #include <future>
+#include <memory>
 #include <queue>
 #include <semaphore>
 #include <string>
 #include <thread>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include "./QueryParser.h"
+#include "Query.h"
 
 constexpr size_t SUBTASK_LIMIT = 4u;
 
