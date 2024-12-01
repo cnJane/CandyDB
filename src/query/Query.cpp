@@ -5,6 +5,11 @@
 #include "Query.h"
 
 #include <cassert>
+#include <iostream>
+#include <unordered_map>
+#include <utility>
+
+#include "../db/Database.h"
 
 std::pair<std::string, bool> ComplexQuery::initCondition(const Table &table) {
   const std::unordered_map<std::string, int> opmap{
@@ -56,10 +61,20 @@ std::pair<std::string, bool> ComplexQuery::initCondition(const Table &table) {
   return result;
 }
 
-bool ComplexQuery::evalCondition(const Table::Object &object) {
+bool ComplexQuery::evalCondition(const Table::Object &object,
+                                 const Table &table) {
+  // evalCondition is only called for objects in the table
+  // So no need to check existence
+  if (table.isDeleted(object.key())) {
+    return false;
+  }
   bool ret = true;
   for (const auto &cond : condition) {
     if (cond.field != "KEY") {
+      if (cond.fieldId >= 200u) {
+        std::cerr << "idx out of range" << cond.fieldId << std::endl;
+        throw IllFormedQueryCondition("Field index out of range");
+      }
       ret = ret && cond.comp(object[cond.fieldId], cond.valueParsed);
     } else {
       ret = ret && (object.key() == cond.value);
@@ -68,22 +83,34 @@ bool ComplexQuery::evalCondition(const Table::Object &object) {
   return ret;
 }
 
-bool ComplexQuery::testKeyCondition(
-    Table &table,
-    const std::function<void(bool, Table::Object::Ptr &&)> &function) {
-  auto condResult = initCondition(table);
-  if (!condResult.second) {
-    function(false, nullptr);
-    return true;
-  }
-  if (!condResult.first.empty()) {
-    auto object = table[condResult.first];
-    if (object != nullptr && evalCondition(*object)) {
-      function(true, std::move(object));
-    } else {
-      function(false, nullptr);
-    }
-    return true;
-  }
-  return false;
-}
+// bool ComplexQuery::evalConditionNoDeleteCheck(const Table::Object &object) {
+//   bool ret = true;
+//   for (const auto &cond : condition) {
+//     if (cond.field != "KEY") {
+//       ret = ret && cond.comp(object[cond.fieldId], cond.valueParsed);
+//     } else {
+//       ret = ret && (object.key() == cond.value);
+//     }
+//   }
+//   return ret;
+// }
+
+// bool ComplexQuery::testKeyCondition(
+//     Table &table,
+//     const std::function<void(bool, Table::Object::Ptr &&)> &function) {
+//   auto condResult = initCondition(table);
+//   if (!condResult.second) {
+//     function(false, nullptr);
+//     return true;
+//   }
+//   if (!condResult.first.empty()) {
+//     auto object = table[condResult.first];
+//     if (object != nullptr && evalCondition(*object)) {
+//       function(true, std::move(object));
+//     } else {
+//       function(false, nullptr);
+//     }
+//     return true;
+//   }
+//   return false;
+// }

@@ -5,6 +5,9 @@
 #ifndef PROJECT_DB_TABLE_H
 #define PROJECT_DB_TABLE_H
 
+#include <cassert>
+#include <cstring>
+#include <future>
 #include <limits>
 #include <memory>
 #include <string>
@@ -46,8 +49,16 @@ public:
   static constexpr const ValueType ValueTypeMin =
       std::numeric_limits<ValueType>::min();
   typedef size_t SizeType;
+  void lock_read();
+  void unlock_read();
+  void lock_write();
+  void unlock_write();
 
 private:
+  // std::mutex write_mutex; // dealt with in main thread
+  std::mutex access_mutex;
+  size_t read_count = 0;
+  std::condition_variable read_cv; // write will wait on it
   /** A row in the table */
   struct Datum {
     /** Unique key of this datum */
@@ -59,9 +70,9 @@ private:
 
     Datum(const Datum &) = default;
 
-    explicit Datum(const SizeType &size) {
-      datum = std::vector<ValueType>(size, ValueType());
-    }
+    Datum &operator=(const Datum &) = default;
+
+    explicit Datum(const SizeType &size) : datum(size, ValueType()) {}
 
     template <class ValueTypeContainer>
     explicit Datum(const KeyType &key, const ValueTypeContainer &datum) {
@@ -88,6 +99,9 @@ private:
   std::vector<Datum> data;
   /** Used to keep the keys unique and provide O(1) access with key */
   std::unordered_map<KeyType, SizeType> keyMap;
+  /** Mark the deleted rows */
+  std::vector<uint8_t> deleted;
+  size_t delete_count = 0;
 
   /** The name of table */
   std::string tableName;
@@ -203,6 +217,8 @@ public:
 
     IteratorImpl operator-(int n) { return IteratorImpl(it - n, table); }
 
+    long operator-(const IteratorImpl &other) const { return it - other.it; }
+
     IteratorImpl &operator+=(int n) { return it += n, *this; }
 
     IteratorImpl &operator-=(int n) { return it -= n, *this; }
@@ -270,8 +286,41 @@ public:
    */
   Table(std::string name, const Table &origin)
       : fields(origin.fields), fieldMap(origin.fieldMap), data(origin.data),
-        keyMap(origin.keyMap), tableName(std::move(name)) {}
+        keyMap(origin.keyMap), deleted(origin.deleted),
+        delete_count(origin.delete_count), tableName(std::move(name)) {}
 
+  /**
+   * Copy constructor from another table with multi-thread
+   * @param name: the table name (must be unique in the database)
+   * @param origin: the original table copied from
+   */
+  Table(std::string name, const Table &origin, const unsigned int numThreads)
+      : fields(origin.fields), fieldMap(origin.fieldMap), keyMap(origin.keyMap),
+        deleted(origin.deleted), delete_count(origin.delete_count),
+        tableName(std::move(name)) {
+    const size_t totalRows = origin.data.size();
+    const size_t rowsPerThread = totalRows / (size_t)numThreads;
+
+    data.resize(totalRows);
+    std::vector<std::future<void>> futures;
+
+    for (size_t i = 0; i < (size_t)numThreads; ++i) {
+      const size_t start = i * rowsPerThread;
+      const size_t t_end =
+          (i == (size_t)numThreads - 1) ? totalRows : (i + 1) * rowsPerThread;
+      futures.push_back(std::async([this, &origin, start, t_end]() {
+        std::memcpy(&data[start], &origin.data[start],
+                    (t_end - start) * sizeof(Datum));
+      }));
+    }
+
+    for (auto &t : futures) {
+      t.get();
+    }
+  }
+
+  void copyFrom(const Table &table);
+  void copyFrom(Table &&table);
   /**
    * Find the index of a field in the fieldMap
    * @param field
@@ -294,11 +343,13 @@ public:
    */
   Object::Ptr operator[](const KeyType &key);
 
+  ConstObject::Ptr operator[](const KeyType &key) const;
+
   /**
    * Set the name of the table
    * @param name
    */
-  void setName(std::string name) { this->tableName = std::move(name); }
+  void setName(const std::string &name) { this->tableName = name; }
 
   /**
    * Get the name of the table
@@ -332,6 +383,8 @@ public:
     auto result = keyMap.size();
     data.clear();
     keyMap.clear();
+    deleted.clear();
+    delete_count = 0;
     return result;
   }
 
@@ -366,6 +419,25 @@ public:
    * @return the origin ostream
    */
   friend std::ostream &operator<<(std::ostream &os, const Table &table);
+
+  SizeType DeleteRows(const std::vector<uint8_t> &delete_flag);
+
+  void RebuildVectors();
+
+  void DuplicateRow(size_t index);
+
+  SizeType DuplicateRows(const std::vector<uint8_t> &duplicate_flags);
+
+  // TODO: remove asserts
+  bool isDeleted(Iterator it) const {
+    assert(keyMap.find(it->key()) != keyMap.end());
+    return deleted[keyMap.find(it->key())->second];
+  }
+
+  bool isDeleted(const KeyType &key) const {
+    assert(keyMap.find(key) != keyMap.end());
+    return deleted[keyMap.find(key)->second];
+  }
 };
 
 std::ostream &operator<<(std::ostream &os, const Table &table);
@@ -374,11 +446,11 @@ template <class FieldIDContainer>
 Table::Table(const std::string &name, const FieldIDContainer &fields)
     : fields(fields.cbegin(), fields.cend()), tableName(name) {
   SizeType i = 0;
-  for (const auto &field : fields) {
-    if (field == "KEY")
+  for (const auto &the_field : fields) { // avoid shadowing
+    if (the_field == "KEY")
       throw MultipleKey("Error creating table \"" + name +
                         "\": Multiple KEY field.");
-    fieldMap.emplace(field, i++);
+    fieldMap.emplace(the_field, i++);
   }
 }
 

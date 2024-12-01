@@ -5,12 +5,27 @@
 #ifndef PROJECT_QUERY_H
 #define PROJECT_QUERY_H
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "../db/Table.h"
 #include "QueryResult.h"
+
+enum class QueryType : std::uint8_t {
+  READ,
+  WRITE,
+  LOAD,
+  NOP,
+  QUIT,
+  LISTEN,
+  COPYTBL,
+  DROP,
+  DEBUG
+};
 
 struct QueryCondition {
   std::string field;
@@ -34,16 +49,20 @@ public:
 
   typedef std::unique_ptr<Query> Ptr;
 
-  virtual QueryResult::Ptr execute() = 0;
+  virtual QueryResult::Ptr execute(Table &table) = 0;
 
   virtual std::string toString() = 0;
+
+  virtual QueryType getQueryType() const { return QueryType::NOP; }
+
+  const std::string &getTargetTable() const { return targetTable; }
 
   virtual ~Query() = default;
 };
 
 class NopQuery : public Query {
 public:
-  QueryResult::Ptr execute() override {
+  QueryResult::Ptr execute(Table &table) override {
     return std::make_unique<NullQueryResult>();
   }
 
@@ -79,18 +98,19 @@ public:
    * @param object
    * @return
    */
-  bool evalCondition(const Table::Object &object);
+  bool evalCondition(const Table::Object &object, const Table &table);
+  bool evalConditionNoDeleteCheck(const Table::Object &object);
 
-  /**
-   * This function seems have small effect and causes somme bugs
-   * so it is not used actually
-   * @param table
-   * @param function
-   * @return
-   */
-  bool testKeyCondition(
-      Table &table,
-      const std::function<void(bool, Table::Object::Ptr &&)> &function);
+  // /**
+  //  * This function seems have small effect and causes somme bugs
+  //  * so it is not used actually
+  //  * @param table
+  //  * @param function
+  //  * @return
+  //  */
+  // bool testKeyCondition(
+  //     Table &table,
+  //     const std::function<void(bool, Table::Object::Ptr &&)> &function);
 
   ComplexQuery(std::string targetTable, std::vector<std::string> operands,
                std::vector<QueryCondition> condition)

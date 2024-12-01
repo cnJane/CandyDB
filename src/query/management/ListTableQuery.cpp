@@ -4,11 +4,11 @@
 
 #include "ListTableQuery.h"
 
+#include <memory>
+
 #include "../../db/Database.h"
 
-constexpr const char *ListTableQuery::qname;
-
-QueryResult::Ptr ListTableQuery::execute() {
+QueryResult::Ptr ListTableQuery::execute(Table &table) {
   Database &db = Database::getInstance();
   db.printAllTable();
   return std::make_unique<SuccessMsgResult>(qname);

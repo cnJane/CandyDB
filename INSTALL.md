@@ -17,3 +17,4 @@ $ cd ..
 If everything goes fine, you will have a lemondb binary `./build/lemondb`.
 
 Note: You can use CMAKE_BUILD_TYPE to switch between debug and release.
+

@@ -5,25 +5,25 @@
 #include "LoadTableQuery.h"
 
 #include <fstream>
+#include <memory>
+#include <string>
 
 #include "../../db/Database.h"
 
-constexpr const char *LoadTableQuery::qname;
-
-QueryResult::Ptr LoadTableQuery::execute() {
-  using namespace std;
-  Database &db = Database::getInstance();
+QueryResult::Ptr LoadTableQuery::execute(Table &table) {
   try {
-    ifstream infile(this->fileName);
+    std::ifstream infile(this->fileName);
     if (!infile.is_open()) {
-      return make_unique<ErrorMsgResult>(qname, "Cannot open file '?'"_f %
-                                                    this->fileName);
+      return std::make_unique<ErrorMsgResult>(qname, "Cannot open file '?'"_f %
+                                                         this->fileName);
     }
-    db.loadTableFromStream(infile, this->fileName);
+    Database &db = Database::getInstance();
+    auto ptr = db.loadFromStreamAsPtr(infile, this->fileName);
+    table.copyFrom(std::move(*ptr));
     infile.close();
-    return make_unique<SuccessMsgResult>(qname, targetTable);
-  } catch (const exception &e) {
-    return make_unique<ErrorMsgResult>(qname, e.what());
+    return std::make_unique<NullQueryResult>();
+  } catch (const std::exception &e) {
+    return std::make_unique<ErrorMsgResult>(qname, e.what());
   }
 }
 

@@ -4,13 +4,14 @@
 
 #include "QuitQuery.h"
 
-#include "../../db/Database.h"
+#include <memory>
+#include <string>
 
-constexpr const char *QuitQuery::qname;
+#include "../../db/Database.h"
 
 std::string QuitQuery::toString() { return "QUERY = Quit"; }
 
-QueryResult::Ptr QuitQuery::execute() {
+QueryResult::Ptr QuitQuery::execute(Table &table) {
   auto &db = Database::getInstance();
   db.exit();
   // might not reach here, but we want to keep the consistency of queries

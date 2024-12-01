@@ -7,13 +7,15 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <thread>
 
 #include "query/QueryBuilders.h"
+#include "query/QueryManager.h"
 #include "query/QueryParser.h"
 
 struct {
   std::string listen;
-  long threads = 0;
+  int64_t threads = 0;
 } parsedArgs;
 
 void parseArgs(int argc, char *argv[]) {
@@ -21,7 +23,8 @@ void parseArgs(int argc, char *argv[]) {
                              {"threads", required_argument, nullptr, 't'},
                              {nullptr, no_argument, nullptr, 0}};
   const char *shortOpts = "l:t:";
-  int opt, longIndex;
+  int opt = 0;
+  int longIndex = 0;
   while ((opt = getopt_long(argc, argv, shortOpts, longOpts, &longIndex)) !=
          -1) {
     if (opt == 'l') {
@@ -38,7 +41,7 @@ void parseArgs(int argc, char *argv[]) {
 std::string extractQueryString(std::istream &is) {
   std::string buf;
   do {
-    int ch = is.get();
+    int const ch = is.get();
     if (ch == ';')
       return buf;
     if (ch == EOF)
@@ -90,10 +93,12 @@ int main(int argc, char *argv[]) {
   } else if (parsedArgs.threads == 0) {
     // @TODO Auto detect the thread num
     std::cerr << "lemondb: info: auto detect thread num" << std::endl;
+    parsedArgs.threads = std::thread::hardware_concurrency();
   } else {
     std::cerr << "lemondb: info: running in " << parsedArgs.threads
               << " threads" << std::endl;
   }
+  parsedArgs.threads = std::max(parsedArgs.threads, int64_t(8));
 
   QueryParser p;
 
@@ -101,37 +106,31 @@ int main(int argc, char *argv[]) {
   p.registerQueryBuilder(std::make_unique<QueryBuilder(ManageTable)>());
   p.registerQueryBuilder(std::make_unique<QueryBuilder(Complex)>());
 
-  size_t counter = 0;
-
-  while (is) {
-    try {
-      // A very standard REPL
-      // REPL: Read-Evaluate-Print-Loop
-      std::string queryStr = extractQueryString(is);
-      Query::Ptr query = p.parseQuery(queryStr);
-      QueryResult::Ptr result = query->execute();
-      std::cout << ++counter << "\n";
-      if (result->success()) {
-        if (result->display()) {
-          std::cout << *result;
-        } else {
-#ifndef NDEBUG
-          std::cout.flush();
-          std::cerr << *result;
-#endif
-        }
-      } else {
+  // manual over-subscription, since there are some blocking operations
+  ThreadPool::init(static_cast<size_t>(parsedArgs.threads));
+  QueryManager qm(static_cast<size_t>(parsedArgs.threads) - 1, &is, &p);
+  do {
+    while (is) {
+      try {
+        // A very standard REPL
+        // REPL: Read-Evaluate-Print-Loop
+        std::string const queryStr = extractQueryString(is);
+        qm.execute(queryStr);
+      } catch (const std::ios_base::failure &e) {
+        // End of input
+        break;
+      } catch (const std::exception &e) {
         std::cout.flush();
-        std::cerr << "QUERY FAILED:\n\t" << *result;
+        std::cerr << e.what() << std::endl;
       }
-    } catch (const std::ios_base::failure &e) {
-      // End of input
-      break;
-    } catch (const std::exception &e) {
-      std::cout.flush();
-      std::cerr << e.what() << std::endl;
     }
-  }
-
+    std::streambuf *buffer = qm.get_buf();
+    if (buffer) {
+      is.clear();
+      is.rdbuf(buffer);
+    } else {
+      break;
+    }
+  } while (is);
   return 0;
 }

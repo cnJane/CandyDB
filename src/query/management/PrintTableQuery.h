@@ -5,6 +5,8 @@
 #ifndef PROJECT_PRINTTABLEQUERY_H
 #define PROJECT_PRINTTABLEQUERY_H
 
+#include <string>
+
 #include "../Query.h"
 
 class PrintTableQuery : public Query {
@@ -13,9 +15,11 @@ class PrintTableQuery : public Query {
 public:
   using Query::Query;
 
-  QueryResult::Ptr execute() override;
+  QueryResult::Ptr execute(Table &table) override;
 
   std::string toString() override;
+
+  QueryType getQueryType() const override { return QueryType::DEBUG; }
 };
 
 #endif // PROJECT_PRINTTABLEQUERY_H

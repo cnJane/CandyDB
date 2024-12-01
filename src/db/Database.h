@@ -6,12 +6,16 @@
 #define PROJECT_DB_H
 
 #include <memory>
+#include <mutex>
+#include <shared_mutex>
+#include <string>
 #include <unordered_map>
 
 #include "Table.h"
 
 class Database {
 private:
+  std::shared_mutex tableMutex;
   /**
    * A unique pointer to the global database object
    */
@@ -33,11 +37,19 @@ private:
   Database() = default;
 
 public:
+  void lockDB() { tableMutex.lock(); }
+  void unlockDB() { tableMutex.unlock(); }
   void testDuplicate(const std::string &tableName);
+
+  Table &registerTableName(const std::string &tableName);
+
+  Table::Ptr loadFromStreamAsPtr(std::istream &is, const std::string &source);
 
   Table &registerTable(Table::Ptr &&table);
 
   void dropTable(const std::string &tableName);
+
+  void truncateTable(const std::string &tableName);
 
   void printAllTable();
 
@@ -69,6 +81,13 @@ public:
    * @return reference of loaded table
    */
   Table &loadTableFromStream(std::istream &is, const std::string &source = "");
+
+  Table &copyTable(const std::string &tableNameOld,
+                   const std::string &tableNameNew);
+
+  Table &copyTableMulti(const std::string &tableNameOld,
+                        const std::string &tableNameNew,
+                        const unsigned int numThreads);
 
   void exit();
 };

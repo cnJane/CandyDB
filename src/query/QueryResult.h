@@ -8,6 +8,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "../utils/formatter.h"
@@ -73,15 +74,18 @@ protected:
 
 class SuccessMsgResult : public SucceededQueryResult {
   std::string msg;
+  bool disp = false;
 
 public:
-  bool display() override { return false; }
+  bool display() override { return disp; }
 
-  explicit SuccessMsgResult(const int number) {
-    this->msg = R"(ANSWER = "?".)"_f % number;
+  explicit SuccessMsgResult(const int number, bool display = true) {
+    this->msg = R"(ANSWER = ?)"_f % number;
+    this->disp = display;
   }
 
-  explicit SuccessMsgResult(std::vector<int> results) {
+  explicit SuccessMsgResult(const std::vector<int> &results,
+                            bool display = true) {
     std::stringstream ss;
     ss << "ANSWER = ( ";
     for (auto result : results) {
@@ -89,7 +93,11 @@ public:
     }
     ss << ")";
     this->msg = ss.str();
+    this->disp = display;
   }
+
+  explicit SuccessMsgResult(const std::string &msg, bool display = true)
+      : msg(msg), disp(display) {}
 
   explicit SuccessMsgResult(const char *qname) {
     this->msg = R"(Query "?" success.)"_f % qname;
@@ -121,6 +129,24 @@ public:
 protected:
   std::ostream &output(std::ostream &os) const override {
     return os << "Affected ? rows."_f % affectedRows << "\n";
+  }
+};
+
+class SelectResult : public SucceededQueryResult {
+  std::vector<std::string> input;
+
+public:
+  bool display() override { return true; }
+
+  explicit SelectResult(std::vector<std::string> &&outputData)
+      : input(std::move(outputData)) {}
+
+protected:
+  std::ostream &output(std::ostream &os) const override {
+    for (const auto &line : this->input) {
+      os << line << "\n";
+    }
+    return os;
   }
 };
 
